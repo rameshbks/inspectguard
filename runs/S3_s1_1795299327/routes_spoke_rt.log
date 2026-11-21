@@ -1,2 +1,4 @@
 [2026-11-21T17:16:30.967411] 10.40.0.0/16 via 10.10.1.12 dev hub proto static 
 [2026-11-21T17:16:30.972035] default via 10.10.1.12 dev hub proto static 
+[2026-11-21T17:18:02.225628] 10.40.0.0/16 via 10.10.1.11 dev hub proto static 
+[2026-11-21T17:18:02.231734] default via 10.10.1.11 dev hub proto static 
