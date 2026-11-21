@@ -16,9 +16,10 @@ import pandas as pd
 from pipeline.parse import read_flows
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INTENT = json.load(open(os.path.join(ROOT, "policy", "intent.json")))
+INTENT_PATH = os.environ.get("INSPECTGUARD_INTENT", os.path.join(ROOT, "policy", "intent.json"))  # intent_oci.json for Tier A
+INTENT = json.load(open(INTENT_PATH))
 ZONES = {z: [ipaddress.ip_network(c) for c in cs] for z, cs in INTENT["zones"].items()}
-PAIR_NAME = {("spoke_app", "onprem_db"): "app>db", ("spoke_app", "onprem_db2"): "app>db2"}
+PAIR_NAME = {tuple(v): k for k, v in INTENT["pairs"].items()}
 FEATURES = ["n_new", "coverage", "unmatched", "unmatched_bytes_log", "noreply_frac", "fw_halfopen_frac",
             "nva2_share", "invalid_drops", "route_events", "coverage_delta"]
 MATCH_TOL = 2.0  # seconds allowed between a flow's start at the spoke and at the firewall
@@ -34,10 +35,10 @@ def zone(ip):
 
 def must_inspect_pairs():
     """Ask OPA (the single source of intent) which zone pairs must be inspected."""
-    reps = {"spoke_app": "10.20.1.10", "onprem_db": "10.40.2.15", "onprem_db2": "10.50.1.20"}
+    reps = INTENT["representatives"]
     res = set()
     for (s, d) in PAIR_NAME:
-        q = subprocess.run(["opa", "eval", "-f", "raw", "-d", f"{ROOT}/policy/intent.rego", "-d", f"{ROOT}/policy/intent.json",
+        q = subprocess.run(["opa", "eval", "-f", "raw", "-d", f"{ROOT}/policy/intent.rego", "-d", INTENT_PATH,
                             "-I", "data.inspectguard.intent.must_inspect"], input=json.dumps({"src": reps[s], "dst": reps[d]}),
                            capture_output=True, text=True)
         if q.stdout.strip() == "true":

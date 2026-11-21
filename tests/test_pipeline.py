@@ -69,7 +69,7 @@ def test_opa_and_intent_agree():
 
 
 def test_rego_unit_tests_pass():
-    r = subprocess.run(["opa", "test", f"{ROOT}/policy"], capture_output=True, text=True)
+    r = subprocess.run(["opa", "test", f"{ROOT}/policy/intent.rego", f"{ROOT}/policy/intent_test.rego"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Run on each firewall VM during an experiment:  sudo bash nva_collect.sh <run_id>   (Ctrl-C or kill to stop)
+# Writes ~/runs/<run_id>/fw_$(hostname).log (session events) and counters_$(hostname).jsonl (1 s samples).
+set -u
+OUT=~/runs/$1; mkdir -p "$OUT"; H=$(hostname)
+conntrack -E -e NEW,UPDATE,DESTROY -o timestamp,extended,id > "$OUT/fw_$H.log" 2>/dev/null &
+CT=$!
+trap 'kill $CT; exit 0' INT TERM
+while true; do
+  python3 - "$H" >> "$OUT/counters_$H.jsonl" <<'EOF'
+import json, subprocess, sys, time
+r = json.loads(subprocess.run(["nft", "-j", "list", "counters"], capture_output=True, text=True).stdout or "{}")
+c = {i["counter"]["name"]: i["counter"]["packets"] for i in r.get("nftables", []) if "counter" in i}
+print(json.dumps({"t": round(time.time(), 3), sys.argv[1]: c}))
+EOF
+  sleep 1
+done
