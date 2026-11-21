@@ -1,0 +1,14 @@
+{
+  "zones": {
+    "spoke_app":  ["10.20.1.0/24"],
+    "onprem_db":  ["10.40.2.0/24"],
+    "onprem_db2": ["10.50.1.0/24"],
+    "hub":        ["10.10.1.0/24"]
+  },
+  "must_inspect": [
+    {"src": "spoke_app", "dst": "onprem_db"},
+    {"src": "spoke_app", "dst": "onprem_db2"},
+    {"src": "onprem_db", "dst": "spoke_app"},
+    {"src": "onprem_db2", "dst": "spoke_app"}
+  ]
+}

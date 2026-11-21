@@ -122,7 +122,7 @@ def main():
         if "Established" in ns("spoke_rt", "vtysh -N spoke_rt -c 'show bgp neighbors 10.10.1.1'").stdout:
             break
         time.sleep(1)
-    procs = [subprocess.Popen(["ip", "netns", "exec", h, "python3", f"{ROOT}/workload/servers.py"]) for h in ("db", "db2")]
+    procs = [subprocess.Popen(["ip", "netns", "exec", h, "python3", f"{ROOT}/workload/servers.py"], stderr=subprocess.DEVNULL) for h in ("db", "db2")]
     time.sleep(1)
     procs.append(subprocess.Popen(["python3", f"{ROOT}/collector/collect.py", "--out", out]))
     time.sleep(1)

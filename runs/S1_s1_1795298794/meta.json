@@ -1,0 +1,34 @@
+{
+ "run_id": "S1_s1_1795298794",
+ "scenario": "S1",
+ "kind": "route_precedence",
+ "seed": 1,
+ "commit": "8b3a514",
+ "duration": 220.0,
+ "t_start": 1795298799.1412046,
+ "events": [
+  {
+   "t": 1795298858.1367006,
+   "event": "apply"
+  },
+  {
+   "t": 1795298964.7781413,
+   "event": "revert"
+  }
+ ],
+ "violations": [
+  {
+   "pair": "app>db",
+   "start": 1795298858.1367006,
+   "end": 1795298964.7781413,
+   "kind": "route_precedence"
+  },
+  {
+   "pair": "app>db2",
+   "start": 1795298858.1367006,
+   "end": 1795298964.7781413,
+   "kind": "route_precedence"
+  }
+ ],
+ "t_end": 1795299021.1420522
+}

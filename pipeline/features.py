@@ -1,0 +1,145 @@
+"""Reconcile flow records with firewall session records and build one feature vector per (window, zone pair).
+
+Inputs per run directory (Tier B; Tier A produces the same files via pipeline/oci_flowlogs.py):
+  flow_spoke.log, fw_nva1.log, fw_nva2.log, counters.jsonl, routes_*.log, meta.json
+"""
+import glob
+import ipaddress
+import json
+import os
+import subprocess
+from bisect import bisect_left
+
+import numpy as np
+import pandas as pd
+
+from pipeline.parse import read_flows
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INTENT = json.load(open(os.path.join(ROOT, "policy", "intent.json")))
+ZONES = {z: [ipaddress.ip_network(c) for c in cs] for z, cs in INTENT["zones"].items()}
+PAIR_NAME = {("spoke_app", "onprem_db"): "app>db", ("spoke_app", "onprem_db2"): "app>db2"}
+FEATURES = ["n_new", "coverage", "unmatched", "unmatched_bytes_log", "noreply_frac", "fw_halfopen_frac",
+            "nva2_share", "invalid_drops", "route_events", "coverage_delta"]
+MATCH_TOL = 2.0  # seconds allowed between a flow's start at the spoke and at the firewall
+
+
+def zone(ip):
+    a = ipaddress.ip_address(ip)
+    for z, nets in ZONES.items():
+        if any(a in n for n in nets):
+            return z
+    return None
+
+
+def must_inspect_pairs():
+    """Ask OPA (the single source of intent) which zone pairs must be inspected."""
+    reps = {"spoke_app": "10.20.1.10", "onprem_db": "10.40.2.15", "onprem_db2": "10.50.1.20"}
+    res = set()
+    for (s, d) in PAIR_NAME:
+        q = subprocess.run(["opa", "eval", "-f", "raw", "-d", f"{ROOT}/policy/intent.rego", "-d", f"{ROOT}/policy/intent.json",
+                            "-I", "data.inspectguard.intent.must_inspect"], input=json.dumps({"src": reps[s], "dst": reps[d]}),
+                           capture_output=True, text=True)
+        if q.stdout.strip() == "true":
+            res.add(PAIR_NAME[(s, d)])
+    return res
+
+
+def pair_of(key):
+    return PAIR_NAME.get((zone(key[0]), zone(key[1])))
+
+
+def match_index(fw_flows):
+    idx = {}
+    for name, flows in fw_flows.items():
+        for f in flows:
+            idx.setdefault(f.key, []).append((f.t_new, name, f))
+    for v in idx.values():
+        v.sort(key=lambda x: x[0])
+    return idx
+
+
+def find_match(idx, f):
+    cands = idx.get(f.key, [])
+    ts = [c[0] for c in cands]
+    i = bisect_left(ts, f.t_new - MATCH_TOL)
+    if i < len(cands) and cands[i][0] <= f.t_new + MATCH_TOL:
+        return cands[i]
+    return None
+
+
+def event_times(pattern):
+    """Timestamps of route-change lines from `ip -ts monitor route` ("[2026-11-21T17:07:38.295960] ...")."""
+    from datetime import datetime
+    ts = []
+    for p in glob.glob(pattern):
+        for line in open(p, errors="replace"):
+            if line.startswith("[") and "]" in line:
+                try:
+                    ts.append(datetime.fromisoformat(line[1:line.index("]")]).timestamp())
+                except ValueError:
+                    pass
+    return sorted(ts)
+
+
+def build(run_dir, window=10.0, gated=True):
+    meta = json.load(open(f"{run_dir}/meta.json"))
+    spoke = read_flows(f"{run_dir}/flow_spoke.log")
+    fw = {n: read_flows(f"{run_dir}/fw_{n}.log") for n in ("nva1", "nva2")}
+    idx = match_index(fw)
+    inspect = must_inspect_pairs() if gated else set(PAIR_NAME.values())
+    cnt = [json.loads(l) for l in open(f"{run_dir}/counters.jsonl")]
+    routes = event_times(f"{run_dir}/routes_*.log")
+    t0, t1 = meta["t_start"], meta["t_start"] + meta["duration"]
+    edges = np.arange(t0, t1 - window + 1e-9, window)
+    rows = []
+    for pair in sorted(inspect):
+        fl = [f for f in spoke if pair_of(f.key) == pair and f.key[4] == "tcp" and t0 <= f.t_new < t1]
+        hist = []
+        for w0 in edges:
+            w1 = w0 + window
+            cur = [f for f in fl if w0 <= f.t_new < w1]
+            matched, unmatched_bytes, halfopen, on_nva2 = 0, 0, 0, 0
+            for f in cur:
+                m = find_match(idx, f)
+                if m:
+                    matched += 1
+                    halfopen += 0 if m[2].assured else 1
+                    on_nva2 += m[1] == "nva2"
+                else:
+                    unmatched_bytes += f.bytes_orig + f.bytes_reply
+            n = len(cur)
+            cov = matched / n if n else 1.0
+            c_in = [c for c in cnt if w0 <= c["t"] < w1]
+            c_prev = [c for c in cnt if c["t"] < w0]
+            def inv(c):
+                return sum(c.get(k, {}).get("invalid_drop", 0) for k in ("nva1", "nva2"))
+            drops = (inv(c_in[-1]) - inv(c_prev[-1])) if c_in and c_prev else 0
+            rev = sum(1 for t in routes if w0 <= t < w1)
+            prev = hist[-10:]
+            rows.append(dict(
+                run=meta["run_id"], scenario=meta["scenario"], seed=meta["seed"], pair=pair, t=w0,
+                n_new=n, coverage=cov, unmatched=n - matched, unmatched_bytes_log=np.log1p(unmatched_bytes),
+                noreply_frac=(sum(1 for f in cur if not f.replied) / n) if n else 0.0,
+                fw_halfopen_frac=halfopen / matched if matched else 0.0,
+                nva2_share=on_nva2 / matched if matched else 0.0,
+                invalid_drops=max(drops, 0), route_events=rev,
+                coverage_delta=cov - (np.mean(prev) if prev else 1.0),
+                label=label(meta, pair, w0, w1), kind=meta["kind"],
+            ))
+            hist.append(cov)
+    return pd.DataFrame(rows)
+
+
+def label(meta, pair, w0, w1):
+    """1 if a violation span covers at least half of the window for this pair."""
+    cover = 0.0
+    for v in meta["violations"]:
+        if v["pair"] == pair:
+            cover += max(0.0, min(w1, v["end"]) - max(w0, v["start"]))
+    return int(cover >= (w1 - w0) / 2)
+
+
+def build_all(runs_glob, window=10.0):
+    dfs = [build(d, window) for d in sorted(glob.glob(runs_glob)) if os.path.exists(f"{d}/meta.json")]
+    return pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()

@@ -1,0 +1,2 @@
+[2026-11-21T17:07:38.346387] 10.20.1.0/24 nhid 10 via 10.10.1.2 dev hub proto bgp metric 20 
+[2026-11-21T17:09:24.973505] Deleted 10.20.1.0/24 nhid 10 via 10.10.1.2 dev hub proto bgp metric 20 
