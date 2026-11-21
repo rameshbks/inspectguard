@@ -66,12 +66,14 @@ def apply(name):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--scenario", required=True, choices=[s for s in SCEN if s != "healthy"] + ["B0"])
-    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--scenario", required=True, choices=list(SCEN) + ["B0"])  # "healthy" = set the healthy state and exit
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--duration", type=float, default=1800)   # 30 min per run, 60 s windows
     ap.add_argument("--warmup", type=float, default=420)
     ap.add_argument("--out", default="runs_oci")
     a = ap.parse_args()
+    if a.scenario == "healthy":
+        apply("healthy"); print("healthy route state applied"); return
     rng = random.Random(a.seed * 1000 + hash(a.scenario) % 997)
     rid = f"{a.scenario}_s{a.seed}_{int(time.time())}"
     os.makedirs(f"{a.out}/{rid}", exist_ok=True)

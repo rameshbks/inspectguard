@@ -18,7 +18,7 @@ import socket
 import threading
 import time
 
-DST = {"db": "10.40.2.15", "db2": "10.50.1.20"}
+DST = json.loads(os.environ.get("IG_DST", '{"db": "10.40.2.15", "db2": "10.50.1.20"}'))  # Tier A: set IG_DST
 TIMEOUT = 2.0
 lock = threading.Lock()
 
