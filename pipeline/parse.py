@@ -6,7 +6,7 @@ feature builder and models never see which tier the data came from.
 import re
 from dataclasses import dataclass, field
 
-LINE = re.compile(r"^\[(?P<ts>\d+\.\d+)\]\s+\[(?P<ev>NEW|UPDATE|DESTROY)\]\s+ipv4\s+\d+\s+(?P<proto>\w+)\s+\d+\s+(?P<rest>.*)$")
+LINE = re.compile(r"^\[(?P<ts>\d+\.\d+)\]\s+\[(?P<ev>NEW|UPDATE|DESTROY)\]\s+ipv4\s+\d+\s+(?P<proto>\w+)\s+\d+\s+(?:\d+\s+)?(?P<rest>.*)$")
 KV = re.compile(r"(\w+)=(\S+)")
 
 
