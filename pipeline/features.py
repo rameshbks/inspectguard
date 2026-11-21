@@ -21,7 +21,7 @@ INTENT = json.load(open(INTENT_PATH))
 ZONES = {z: [ipaddress.ip_network(c) for c in cs] for z, cs in INTENT["zones"].items()}
 PAIR_NAME = {tuple(v): k for k, v in INTENT["pairs"].items()}
 FEATURES = ["n_new", "coverage", "unmatched", "unmatched_bytes_log", "noreply_frac", "fw_halfopen_frac",
-            "nva2_share", "invalid_drops", "route_events", "coverage_delta"]
+            "nva2_share", "share_shift", "invalid_drops", "route_events", "coverage_delta"]
 MATCH_TOL = 2.0  # seconds allowed between a flow's start at the spoke and at the firewall
 
 
@@ -96,7 +96,7 @@ def build(run_dir, window=10.0, gated=True):
     rows = []
     for pair in sorted(inspect):
         fl = [f for f in spoke if pair_of(f.key) == pair and f.key[4] == "tcp" and t0 <= f.t_new < t1]
-        hist = []
+        hist, last_share = [], None
         for w0 in edges:
             w1 = w0 + window
             cur = [f for f in fl if w0 <= f.t_new < w1]
@@ -118,12 +118,15 @@ def build(run_dir, window=10.0, gated=True):
             drops = (inv(c_in[-1]) - inv(c_prev[-1])) if c_in and c_prev else 0
             rev = sum(1 for t in routes if w0 <= t < w1)
             prev = hist[-10:]
+            share = on_nva2 / matched if matched else (last_share or 0.0)
+            shift = abs(share - last_share) if last_share is not None else 0.0
+            last_share = share
             rows.append(dict(
                 run=meta["run_id"], scenario=meta["scenario"], seed=meta["seed"], pair=pair, t=w0,
                 n_new=n, coverage=cov, unmatched=n - matched, unmatched_bytes_log=np.log1p(unmatched_bytes),
                 noreply_frac=(sum(1 for f in cur if not f.replied) / n) if n else 0.0,
                 fw_halfopen_frac=halfopen / matched if matched else 0.0,
-                nva2_share=on_nva2 / matched if matched else 0.0,
+                nva2_share=share, share_shift=shift,
                 invalid_drops=max(drops, 0), route_events=rev,
                 coverage_delta=cov - (np.mean(prev) if prev else 1.0),
                 label=label(meta, pair, w0, w1), kind=meta["kind"],
