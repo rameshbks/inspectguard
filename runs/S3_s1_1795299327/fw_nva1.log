@@ -1566,3 +1566,381 @@
 [1795299378.983309]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36766 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36766 [ASSURED] id=2699691828
 [1795299378.983375]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36766 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36766 [ASSURED] id=2699691828
 [1795299378.983378]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36766 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36766 [ASSURED] id=2699691828
+[1795299379.321909]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 id=3927865094
+[1795299379.321925]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 id=3927865094
+[1795299379.321930]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 [ASSURED] id=3927865094
+[1795299379.322673]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 [ASSURED] id=3927865094
+[1795299379.322805]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 [ASSURED] id=3927865094
+[1795299379.322817]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36778 [ASSURED] id=3927865094
+[1795299379.655479]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 id=2856013750
+[1795299379.655509]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 id=2856013750
+[1795299379.655512]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 [ASSURED] id=2856013750
+[1795299379.656221]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 [ASSURED] id=2856013750
+[1795299379.656319]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 [ASSURED] id=2856013750
+[1795299379.656327]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36788 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36788 [ASSURED] id=2856013750
+[1795299379.690259]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 id=3715591445
+[1795299379.690289]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 id=3715591445
+[1795299379.690305]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 [ASSURED] id=3715591445
+[1795299379.691037]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 [ASSURED] id=3715591445
+[1795299379.691109]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 [ASSURED] id=3715591445
+[1795299379.691133]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58364 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58364 [ASSURED] id=3715591445
+[1795299379.828635]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 id=1045874376
+[1795299379.828681]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 id=1045874376
+[1795299379.828685]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 [ASSURED] id=1045874376
+[1795299379.829725]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 [ASSURED] id=1045874376
+[1795299379.829740]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 [ASSURED] id=1045874376
+[1795299379.829743]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58376 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58376 [ASSURED] id=1045874376
+[1795299380.006702]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 id=3730140040
+[1795299380.006732]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 id=3730140040
+[1795299380.006736]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 [ASSURED] id=3730140040
+[1795299380.007418]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 [ASSURED] id=3730140040
+[1795299380.007499]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 [ASSURED] id=3730140040
+[1795299380.007505]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58382 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58382 [ASSURED] id=3730140040
+[1795299380.333893]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 id=1012135358
+[1795299380.333926]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 id=1012135358
+[1795299380.333930]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 [ASSURED] id=1012135358
+[1795299380.334873]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 [ASSURED] id=1012135358
+[1795299380.334953]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 [ASSURED] id=1012135358
+[1795299380.334971]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36804 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36804 [ASSURED] id=1012135358
+[1795299380.485411]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 id=3339157414
+[1795299380.485462]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 id=3339157414
+[1795299380.485467]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 [ASSURED] id=3339157414
+[1795299380.486380]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 [ASSURED] id=3339157414
+[1795299380.486411]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 [ASSURED] id=3339157414
+[1795299380.486416]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60212 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60212 [ASSURED] id=3339157414
+[1795299380.544942]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 id=2719744410
+[1795299380.544993]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 id=2719744410
+[1795299380.545000]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 [ASSURED] id=2719744410
+[1795299380.545758]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 [ASSURED] id=2719744410
+[1795299380.545781]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 [ASSURED] id=2719744410
+[1795299380.545785]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36810 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36810 [ASSURED] id=2719744410
+[1795299380.761953]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 id=1117984617
+[1795299380.761985]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 id=1117984617
+[1795299380.761988]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 [ASSURED] id=1117984617
+[1795299380.762781]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 [ASSURED] id=1117984617
+[1795299380.762800]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 [ASSURED] id=1117984617
+[1795299380.762804]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60222 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60222 [ASSURED] id=1117984617
+[1795299381.015081]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 id=16264153
+[1795299381.015142]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 id=16264153
+[1795299381.015161]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 [ASSURED] id=16264153
+[1795299381.016162]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 [ASSURED] id=16264153
+[1795299381.016177]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 [ASSURED] id=16264153
+[1795299381.016181]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60228 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60228 [ASSURED] id=16264153
+[1795299381.021147]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 id=1737912722
+[1795299381.021170]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 id=1737912722
+[1795299381.021174]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 [ASSURED] id=1737912722
+[1795299381.021887]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 [ASSURED] id=1737912722
+[1795299381.021896]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 [ASSURED] id=1737912722
+[1795299381.021900]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=33076 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33076 [ASSURED] id=1737912722
+[1795299381.108065]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 id=3724103473
+[1795299381.108096]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 id=3724103473
+[1795299381.108100]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 [ASSURED] id=3724103473
+[1795299381.108941]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 [ASSURED] id=3724103473
+[1795299381.109061]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 [ASSURED] id=3724103473
+[1795299381.109069]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58388 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58388 [ASSURED] id=3724103473
+[1795299381.184711]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 id=1438520015
+[1795299381.184738]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 id=1438520015
+[1795299381.184742]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 [ASSURED] id=1438520015
+[1795299381.185548]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 [ASSURED] id=1438520015
+[1795299381.185648]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 [ASSURED] id=1438520015
+[1795299381.185666]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58390 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58390 [ASSURED] id=1438520015
+[1795299381.450985]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 id=2779327418
+[1795299381.451033]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 id=2779327418
+[1795299381.451039]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 [ASSURED] id=2779327418
+[1795299381.451975]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 [ASSURED] id=2779327418
+[1795299381.452172]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 [ASSURED] id=2779327418
+[1795299381.452180]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36812 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36812 [ASSURED] id=2779327418
+[1795299381.540259]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 id=3191349506
+[1795299381.540272]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 id=3191349506
+[1795299381.540276]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 [ASSURED] id=3191349506
+[1795299381.541227]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 [ASSURED] id=3191349506
+[1795299381.541352]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 [ASSURED] id=3191349506
+[1795299381.541360]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58404 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58404 [ASSURED] id=3191349506
+[1795299381.772727]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 id=1719636748
+[1795299381.772762]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 id=1719636748
+[1795299381.772767]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 [ASSURED] id=1719636748
+[1795299381.773411]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 [ASSURED] id=1719636748
+[1795299381.773523]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 [ASSURED] id=1719636748
+[1795299381.773530]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58414 [ASSURED] id=1719636748
+[1795299381.914539]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 id=3116465523
+[1795299381.914569]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 id=3116465523
+[1795299381.914584]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 [ASSURED] id=3116465523
+[1795299381.915404]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 [ASSURED] id=3116465523
+[1795299381.915414]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 [ASSURED] id=3116465523
+[1795299381.915418]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60242 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60242 [ASSURED] id=3116465523
+[1795299382.365817]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 id=2897193014
+[1795299382.365846]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 id=2897193014
+[1795299382.365849]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 [ASSURED] id=2897193014
+[1795299382.366648]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 [ASSURED] id=2897193014
+[1795299382.366747]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 [ASSURED] id=2897193014
+[1795299382.366753]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58424 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58424 [ASSURED] id=2897193014
+[1795299382.733757]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 id=1849168901
+[1795299382.733788]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 id=1849168901
+[1795299382.733793]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 [ASSURED] id=1849168901
+[1795299382.734611]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 [ASSURED] id=1849168901
+[1795299382.734627]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 [ASSURED] id=1849168901
+[1795299382.734632]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60244 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60244 [ASSURED] id=1849168901
+[1795299382.971031]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 id=525485539
+[1795299382.971073]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 id=525485539
+[1795299382.971078]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 [ASSURED] id=525485539
+[1795299382.971696]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 [ASSURED] id=525485539
+[1795299382.971711]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 [ASSURED] id=525485539
+[1795299382.971726]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=33092 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=33092 [ASSURED] id=525485539
+[1795299383.269858]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 id=1178100625
+[1795299383.269889]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 id=1178100625
+[1795299383.269892]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 [ASSURED] id=1178100625
+[1795299383.270524]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 [ASSURED] id=1178100625
+[1795299383.270727]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 [ASSURED] id=1178100625
+[1795299383.270734]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36826 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36826 [ASSURED] id=1178100625
+[1795299383.431650]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 id=3515409417
+[1795299383.431682]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 id=3515409417
+[1795299383.431686]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 [ASSURED] id=3515409417
+[1795299383.432568]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 [ASSURED] id=3515409417
+[1795299383.432655]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 [ASSURED] id=3515409417
+[1795299383.432660]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=36836 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=36836 [ASSURED] id=3515409417
+[1795299383.489788]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 id=58514102
+[1795299383.489819]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 id=58514102
+[1795299383.489824]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 [ASSURED] id=58514102
+[1795299383.490278]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 [ASSURED] id=58514102
+[1795299383.490293]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 [ASSURED] id=58514102
+[1795299383.490297]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60246 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60246 [ASSURED] id=58514102
+[1795299383.825948]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 id=2329208870
+[1795299383.825983]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 id=2329208870
+[1795299383.825988]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 [ASSURED] id=2329208870
+[1795299383.826616]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 [ASSURED] id=2329208870
+[1795299383.826740]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 [ASSURED] id=2329208870
+[1795299383.826745]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58432 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58432 [ASSURED] id=2329208870
+[1795299384.236685]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 id=405389664
+[1795299384.236718]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 id=405389664
+[1795299384.236722]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 [ASSURED] id=405389664
+[1795299384.237482]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 [ASSURED] id=405389664
+[1795299384.237638]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 [ASSURED] id=405389664
+[1795299384.237643]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=58436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=58436 [ASSURED] id=405389664
+[1795299384.264401]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 id=3394379663
+[1795299384.264443]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 id=3394379663
+[1795299384.264449]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 [ASSURED] id=3394379663
+[1795299384.265545]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 [ASSURED] id=3394379663
+[1795299384.265564]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 [ASSURED] id=3394379663
+[1795299384.265568]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=60260 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=60260 [ASSURED] id=3394379663
+[1795299384.928312]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 id=859165554
+[1795299384.928347]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 id=859165554
+[1795299384.928351]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 [ASSURED] id=859165554
+[1795299384.929002]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 [ASSURED] id=859165554
+[1795299384.929155]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 [ASSURED] id=859165554
+[1795299384.929162]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45296 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45296 [ASSURED] id=859165554
+[1795299385.321083]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 id=3849965738
+[1795299385.321168]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 id=3849965738
+[1795299385.321178]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 [ASSURED] id=3849965738
+[1795299385.321657]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 [ASSURED] id=3849965738
+[1795299385.321765]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 [ASSURED] id=3849965738
+[1795299385.321830]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45298 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45298 [ASSURED] id=3849965738
+[1795299385.473825]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 id=307833903
+[1795299385.473862]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 id=307833903
+[1795299385.473866]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 [ASSURED] id=307833903
+[1795299385.474584]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 [ASSURED] id=307833903
+[1795299385.474655]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 [ASSURED] id=307833903
+[1795299385.474660]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45314 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45314 [ASSURED] id=307833903
+[1795299385.589040]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 id=1631566568
+[1795299385.589085]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 id=1631566568
+[1795299385.589091]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 [ASSURED] id=1631566568
+[1795299385.589904]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 [ASSURED] id=1631566568
+[1795299385.590034]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 [ASSURED] id=1631566568
+[1795299385.590040]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45328 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45328 [ASSURED] id=1631566568
+[1795299385.617068]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 id=3532632047
+[1795299385.617104]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 id=3532632047
+[1795299385.617109]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 [ASSURED] id=3532632047
+[1795299385.617701]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 [ASSURED] id=3532632047
+[1795299385.617845]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 [ASSURED] id=3532632047
+[1795299385.617852]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45336 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45336 [ASSURED] id=3532632047
+[1795299385.772999]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 id=580222878
+[1795299385.773029]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 id=580222878
+[1795299385.773032]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 [ASSURED] id=580222878
+[1795299385.773615]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 [ASSURED] id=580222878
+[1795299385.773628]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 [ASSURED] id=580222878
+[1795299385.773631]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52130 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52130 [ASSURED] id=580222878
+[1795299387.034153]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 id=139628581
+[1795299387.034188]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 id=139628581
+[1795299387.034192]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 [ASSURED] id=139628581
+[1795299387.034777]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 [ASSURED] id=139628581
+[1795299387.035155]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 [ASSURED] id=139628581
+[1795299387.035167]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45352 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45352 [ASSURED] id=139628581
+[1795299387.098645]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 id=3428662980
+[1795299387.098684]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 id=3428662980
+[1795299387.098688]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 [ASSURED] id=3428662980
+[1795299387.099411]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 [ASSURED] id=3428662980
+[1795299387.099484]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 [ASSURED] id=3428662980
+[1795299387.099490]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45362 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45362 [ASSURED] id=3428662980
+[1795299387.265857]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 id=2432501484
+[1795299387.265895]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 id=2432501484
+[1795299387.265900]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 [ASSURED] id=2432501484
+[1795299387.266686]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 [ASSURED] id=2432501484
+[1795299387.266694]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 [ASSURED] id=2432501484
+[1795299387.266697]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52146 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52146 [ASSURED] id=2432501484
+[1795299387.317695]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 id=3281818524
+[1795299387.317731]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 id=3281818524
+[1795299387.317735]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 [ASSURED] id=3281818524
+[1795299387.318420]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 [ASSURED] id=3281818524
+[1795299387.318523]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 [ASSURED] id=3281818524
+[1795299387.318528]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45378 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45378 [ASSURED] id=3281818524
+[1795299387.321771]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 id=851529325
+[1795299387.321793]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 id=851529325
+[1795299387.321797]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 [ASSURED] id=851529325
+[1795299387.322314]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 [ASSURED] id=851529325
+[1795299387.322399]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 [ASSURED] id=851529325
+[1795299387.322403]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45384 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45384 [ASSURED] id=851529325
+[1795299387.408718]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 id=172587497
+[1795299387.408750]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 id=172587497
+[1795299387.408754]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 [ASSURED] id=172587497
+[1795299387.409415]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 [ASSURED] id=172587497
+[1795299387.409760]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 [ASSURED] id=172587497
+[1795299387.409769]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45392 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45392 [ASSURED] id=172587497
+[1795299387.463526]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 id=3797732511
+[1795299387.463537]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 id=3797732511
+[1795299387.463541]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 [ASSURED] id=3797732511
+[1795299387.464095]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 id=303639131
+[1795299387.464106]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 id=303639131
+[1795299387.464110]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 [ASSURED] id=303639131
+[1795299387.464429]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 [ASSURED] id=3797732511
+[1795299387.464483]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 [ASSURED] id=3797732511
+[1795299387.464486]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52150 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52150 [ASSURED] id=3797732511
+[1795299387.464798]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 [ASSURED] id=303639131
+[1795299387.464834]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 [ASSURED] id=303639131
+[1795299387.464838]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45396 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45396 [ASSURED] id=303639131
+[1795299387.750908]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 id=3186221553
+[1795299387.750924]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 id=3186221553
+[1795299387.750928]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 [ASSURED] id=3186221553
+[1795299387.751554]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 [ASSURED] id=3186221553
+[1795299387.751805]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 [ASSURED] id=3186221553
+[1795299387.751812]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52156 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52156 [ASSURED] id=3186221553
+[1795299387.767330]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 id=4063420566
+[1795299387.767351]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 id=4063420566
+[1795299387.767355]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 [ASSURED] id=4063420566
+[1795299387.768258]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 [ASSURED] id=4063420566
+[1795299387.768269]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 [ASSURED] id=4063420566
+[1795299387.768272]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52166 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52166 [ASSURED] id=4063420566
+[1795299388.030055]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 id=312994732
+[1795299388.030087]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 id=312994732
+[1795299388.030091]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 [ASSURED] id=312994732
+[1795299388.030738]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 [ASSURED] id=312994732
+[1795299388.030847]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 [ASSURED] id=312994732
+[1795299388.030893]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45402 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45402 [ASSURED] id=312994732
+[1795299388.122843]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 id=744212399
+[1795299388.122879]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 id=744212399
+[1795299388.122884]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 [ASSURED] id=744212399
+[1795299388.123460]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 [ASSURED] id=744212399
+[1795299388.123594]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 [ASSURED] id=744212399
+[1795299388.123599]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47752 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47752 [ASSURED] id=744212399
+[1795299388.606346]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 id=2055541969
+[1795299388.606379]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 id=2055541969
+[1795299388.606384]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 [ASSURED] id=2055541969
+[1795299388.606803]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 [ASSURED] id=2055541969
+[1795299388.606816]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 [ASSURED] id=2055541969
+[1795299388.606820]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52174 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52174 [ASSURED] id=2055541969
+[1795299388.690889]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 id=804415677
+[1795299388.690930]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 id=804415677
+[1795299388.690935]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 [ASSURED] id=804415677
+[1795299388.691624]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 [ASSURED] id=804415677
+[1795299388.691764]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 [ASSURED] id=804415677
+[1795299388.691770]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45414 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45414 [ASSURED] id=804415677
+[1795299388.723717]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 id=3753723524
+[1795299388.723746]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 id=3753723524
+[1795299388.723749]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 [ASSURED] id=3753723524
+[1795299388.724412]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 [ASSURED] id=3753723524
+[1795299388.724427]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 [ASSURED] id=3753723524
+[1795299388.724432]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=41072 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41072 [ASSURED] id=3753723524
+[1795299388.783412]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 id=1379938360
+[1795299388.783428]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 id=1379938360
+[1795299388.783432]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 [ASSURED] id=1379938360
+[1795299388.784083]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 [ASSURED] id=1379938360
+[1795299388.784204]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 [ASSURED] id=1379938360
+[1795299388.784210]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47754 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47754 [ASSURED] id=1379938360
+[1795299388.869328]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 id=929157986
+[1795299388.869344]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 id=929157986
+[1795299388.869349]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 [ASSURED] id=929157986
+[1795299388.870305]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 [ASSURED] id=929157986
+[1795299388.870495]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 [ASSURED] id=929157986
+[1795299388.870509]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47770 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47770 [ASSURED] id=929157986
+[1795299389.129024]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 id=2167294903
+[1795299389.129055]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 id=2167294903
+[1795299389.129058]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 [ASSURED] id=2167294903
+[1795299389.129753]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 [ASSURED] id=2167294903
+[1795299389.129775]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 [ASSURED] id=2167294903
+[1795299389.129779]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45428 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45428 [ASSURED] id=2167294903
+[1795299389.299823]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 id=3058675319
+[1795299389.299835]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 id=3058675319
+[1795299389.299838]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 [ASSURED] id=3058675319
+[1795299389.301000]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 [ASSURED] id=3058675319
+[1795299389.301025]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 [ASSURED] id=3058675319
+[1795299389.301029]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52190 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52190 [ASSURED] id=3058675319
+[1795299389.334484]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 id=716046844
+[1795299389.334516]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 id=716046844
+[1795299389.334521]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 [ASSURED] id=716046844
+[1795299389.335198]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 [ASSURED] id=716046844
+[1795299389.335357]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 [ASSURED] id=716046844
+[1795299389.335365]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47778 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47778 [ASSURED] id=716046844
+[1795299389.405802]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 id=26603968
+[1795299389.405815]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 id=26603968
+[1795299389.405819]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 [ASSURED] id=26603968
+[1795299389.406702]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 [ASSURED] id=26603968
+[1795299389.406844]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 [ASSURED] id=26603968
+[1795299389.406850]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45436 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45436 [ASSURED] id=26603968
+[1795299389.493102]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 id=3282307623
+[1795299389.493111]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 id=3282307623
+[1795299389.493153]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 [ASSURED] id=3282307623
+[1795299389.493821]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 [ASSURED] id=3282307623
+[1795299389.493982]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 [ASSURED] id=3282307623
+[1795299389.493995]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=47790 dport=8080 src=10.50.1.20 dst=10.20.1.10 sport=8080 dport=47790 [ASSURED] id=3282307623
+[1795299389.591345]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 id=1146797604
+[1795299389.591388]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 id=1146797604
+[1795299389.591393]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 [ASSURED] id=1146797604
+[1795299389.592328]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 [ASSURED] id=1146797604
+[1795299389.592612]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 [ASSURED] id=1146797604
+[1795299389.592620]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45450 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45450 [ASSURED] id=1146797604
+[1795299390.009086]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 id=3452822157
+[1795299390.009112]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 id=3452822157
+[1795299390.009137]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 [ASSURED] id=3452822157
+[1795299390.010168]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 [ASSURED] id=3452822157
+[1795299390.010185]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 [ASSURED] id=3452822157
+[1795299390.010188]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=52198 dport=5432 src=10.40.2.15 dst=10.20.1.10 sport=5432 dport=52198 [ASSURED] id=3452822157
+[1795299390.026927]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 id=2882383487
+[1795299390.026940]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 id=2882383487
+[1795299390.026945]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 [ASSURED] id=2882383487
+[1795299390.027720]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 [ASSURED] id=2882383487
+[1795299390.027889]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 [ASSURED] id=2882383487
+[1795299390.027898]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45452 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45452 [ASSURED] id=2882383487
+[1795299390.473222]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=41084 dport=5432 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41084 id=1783750882
+[1795299390.473250]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=41084 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41084 id=1783750882
+[1795299390.473253]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=41084 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41084 [ASSURED] id=1783750882
+[1795299390.473835]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=41084 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41084 [ASSURED] id=1783750882
+[1795299390.473847]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=41084 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41084 [ASSURED] id=1783750882
+[1795299390.648985]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 [UNREPLIED] src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 id=3650479186
+[1795299390.649014]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 id=3650479186
+[1795299390.649017]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 [ASSURED] id=3650479186
+[1795299390.649713]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 [ASSURED] id=3650479186
+[1795299390.649728]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 [ASSURED] id=3650479186
+[1795299390.649747]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.50.1.20 sport=41098 dport=5432 src=10.50.1.20 dst=10.20.1.10 sport=5432 dport=41098 [ASSURED] id=3650479186
+[1795299390.704251]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 id=3868076025
+[1795299390.704309]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 id=3868076025
+[1795299390.704314]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 [ASSURED] id=3868076025
+[1795299390.704798]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 [ASSURED] id=3868076025
+[1795299390.704909]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 [ASSURED] id=3868076025
+[1795299390.704913]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45468 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45468 [ASSURED] id=3868076025
+[1795299390.712023]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 id=98648931
+[1795299390.712035]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 id=98648931
+[1795299390.712038]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 [ASSURED] id=98648931
+[1795299390.712499]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 id=1241972996
+[1795299390.712507]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 id=1241972996
+[1795299390.712510]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 [ASSURED] id=1241972996
+[1795299390.712748]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 [ASSURED] id=98648931
+[1795299390.712791]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 [ASSURED] id=98648931
+[1795299390.712794]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45482 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45482 [ASSURED] id=98648931
+[1795299390.712983]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 [ASSURED] id=1241972996
+[1795299390.713014]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 [ASSURED] id=1241972996
+[1795299390.713017]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45488 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45488 [ASSURED] id=1241972996
+[1795299390.768638]	[DESTROY] ipv4     2 tcp      6 62 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 packets=6 bytes=347 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 packets=6 bytes=2483 [ASSURED] id=3094028156
+[1795299390.768652]	    [NEW] ipv4     2 tcp      6 120 SYN_SENT src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 [UNREPLIED] src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 id=1656407076
+[1795299390.768671]	 [UPDATE] ipv4     2 tcp      6 60 SYN_RECV src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 id=1656407076
+[1795299390.768674]	 [UPDATE] ipv4     2 tcp      6 432000 ESTABLISHED src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 [ASSURED] id=1656407076
+[1795299390.769378]	 [UPDATE] ipv4     2 tcp      6 120 FIN_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 [ASSURED] id=1656407076
+[1795299390.769593]	 [UPDATE] ipv4     2 tcp      6 30 LAST_ACK src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 [ASSURED] id=1656407076
+[1795299390.769600]	 [UPDATE] ipv4     2 tcp      6 120 TIME_WAIT src=10.20.1.10 dst=10.40.2.15 sport=45502 dport=8080 src=10.40.2.15 dst=10.20.1.10 sport=8080 dport=45502 [ASSURED] id=1656407076

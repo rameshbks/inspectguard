@@ -14,7 +14,7 @@ import subprocess
 import time
 
 E = os.environ
-NVA1, NVA2, DRG = E.get("NVA1_PRIVIP_OCID"), E.get("NVA2_PRIVIP_OCID"), E.get("DRG_OCID")
+NVA1, NVA2, DRG, IGW = E.get("NVA1_PRIVIP_OCID"), E.get("NVA2_PRIVIP_OCID"), E.get("DRG_OCID"), E.get("IGW_OCID")
 APP, DB, ONPREM, ONPREM_SPEC = E.get("APP_CIDR"), E.get("DB_CIDR"), E.get("ONPREM_CIDR"), E.get("ONPREM_SPECIFIC")
 RT = {"app": E.get("RT_APP_OCID"), "db": E.get("RT_DB_OCID"), "ingress": E.get("RT_INGRESS_OCID"), "fw": E.get("RT_FW_OCID")}
 PAIRS = ["app>db", "app>onprem"]
@@ -25,6 +25,7 @@ def rule(dst, target):
 
 
 def state(nva_fwd=None, nva_ret=None, **over):
+    """Desired rules per route table. The internet route (SSH/apt) is always kept on app, db and fw tables."""
     nva_fwd, nva_ret = nva_fwd or NVA1, nva_ret or NVA1
     s = {
         "app": [rule(DB, nva_fwd), rule(ONPREM, nva_fwd)],          # spoke route table -> firewall
@@ -33,6 +34,8 @@ def state(nva_fwd=None, nva_ret=None, **over):
         "fw": [rule(ONPREM, DRG)],                                   # firewall subnet -> on-prem via DRG
     }
     s.update(over)
+    for k in ("app", "db", "fw"):
+        s[k] = s[k] + [rule("0.0.0.0/0", IGW)]
     return s
 
 
