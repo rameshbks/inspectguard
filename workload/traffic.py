@@ -1,0 +1,151 @@
+"""Seeded traffic generator for the app host. Writes one JSON line per client operation (outcome log).
+
+Traffic mix per destination (rates are per second, Poisson arrivals):
+  - HTTP GET (new TCP connection each)            db: 3.0   db2: 1.0
+  - short SQL session (connect, 3 queries, close) db: 1.0   db2: 0.5
+  - persistent SQL sessions (1 query / s)         db: 4     db2: 2
+  - bulk download 1-5 MB                           every ~20 s to db
+  - spike mode (file flag): HTTP rate x4           (benign scenario B0)
+  - exfil mode (file flag): 40 MB upload to db     (attack scenario S4)
+
+Usage: ip netns exec app python3 traffic.py --seed 7 --out run/client.jsonl --flags run/flags
+"""
+import argparse
+import json
+import os
+import random
+import socket
+import threading
+import time
+
+DST = {"db": "10.40.2.15", "db2": "10.50.1.20"}
+TIMEOUT = 2.0
+lock = threading.Lock()
+
+
+def log(out, **kw):
+    kw["t"] = round(time.time(), 3)
+    with lock:
+        out.write(json.dumps(kw) + "\n")
+        out.flush()
+
+
+def flag(flags, name):
+    return os.path.exists(os.path.join(flags, name))
+
+
+def http_get(host):
+    with socket.create_connection((host, 8080), timeout=TIMEOUT) as s:
+        s.sendall(b"GET / HTTP/1.0\r\nHost: x\r\n\r\n")
+        n = 0
+        while True:
+            d = s.recv(65536)
+            if not d:
+                break
+            n += len(d)
+    return n
+
+
+def sql_short(host):
+    with socket.create_connection((host, 5432), timeout=TIMEOUT) as s:
+        f = s.makefile("rb")
+        for _ in range(3):
+            s.sendall(b"SELECT 1\n")
+            f.readline()
+        s.sendall(b"\n")
+    return 3
+
+
+def bulk(host, n, put=False):
+    with socket.create_connection((host, 2222), timeout=TIMEOUT * 5) as s:
+        if put:
+            s.sendall(f"PUT {n}\n".encode())
+            chunk = b"e" * 65536
+            left = n
+            while left > 0:
+                s.sendall(chunk[: min(left, len(chunk))])
+                left -= len(chunk)
+            s.recv(16)
+        else:
+            s.sendall(f"GET {n}\n".encode())
+            left = n
+            while left > 0:
+                d = s.recv(65536)
+                if not d:
+                    break
+                left -= len(d)
+    return n
+
+
+def poisson_loop(stop, rng, rate_fn, op, name, dst, out):
+    while not stop.is_set():
+        time.sleep(rng.expovariate(rate_fn()))
+        threading.Thread(target=run_op, args=(op, name, dst, out), daemon=True).start()
+
+
+def run_op(op, name, dst, out, *args):
+    t0 = time.time()
+    try:
+        op(DST[dst], *args)
+        log(out, op=name, dst=dst, ok=True, ms=round((time.time() - t0) * 1000, 1))
+    except OSError as e:
+        log(out, op=name, dst=dst, ok=False, err=type(e).__name__, ms=round((time.time() - t0) * 1000, 1))
+
+
+def persistent(stop, rng, dst, out):
+    """Long-lived session; reconnects after failure (sessions broken by failover show up here)."""
+    while not stop.is_set():
+        try:
+            with socket.create_connection((DST[dst], 5432), timeout=TIMEOUT) as s:
+                f = s.makefile("rb")
+                log(out, op="persist_open", dst=dst, ok=True)
+                while not stop.is_set():
+                    s.sendall(b"SELECT now()\n")
+                    if not f.readline():
+                        raise ConnectionResetError
+                    time.sleep(1.0 + rng.random() * 0.2)
+        except OSError as e:
+            log(out, op="persist_break", dst=dst, ok=False, err=type(e).__name__)
+            time.sleep(0.5)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--flags", required=True)
+    ap.add_argument("--duration", type=float, default=1e9)
+    a = ap.parse_args()
+    rng = random.Random(a.seed)
+    out = open(a.out, "a")
+    stop = threading.Event()
+    spike = lambda base: (lambda: base * (4 if flag(a.flags, "spike") else 1))
+    loops = [
+        (spike(3.0), http_get, "http", "db"), (spike(1.0), http_get, "http", "db2"),
+        (lambda: 1.0, sql_short, "sql", "db"), (lambda: 0.5, sql_short, "sql", "db2"),
+    ]
+    for rate, op, name, dst in loops:
+        threading.Thread(target=poisson_loop, args=(stop, random.Random(rng.random()), rate, op, name, dst, out), daemon=True).start()
+    for dst, k in (("db", 4), ("db2", 2)):
+        for _ in range(k):
+            threading.Thread(target=persistent, args=(stop, random.Random(rng.random()), dst, out), daemon=True).start()
+
+    def bulk_loop():
+        r = random.Random(rng.random())
+        exfil_done = False
+        while not stop.is_set():
+            time.sleep(r.expovariate(1 / 20))
+            threading.Thread(target=run_op, args=(bulk, "bulk", "db", out, r.randint(1, 5) * 1_000_000), daemon=True).start()
+            if flag(a.flags, "exfil") and not exfil_done:
+                exfil_done = True
+                threading.Thread(target=run_op, args=(bulk, "exfil", "db", out, 40_000_000, True), daemon=True).start()
+
+    threading.Thread(target=bulk_loop, daemon=True).start()
+    end = time.time() + a.duration
+    while time.time() < end and not flag(a.flags, "stop"):
+        time.sleep(0.5)
+    stop.set()
+
+
+if __name__ == "__main__":
+    main()
