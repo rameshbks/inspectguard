@@ -1,0 +1,14 @@
+! /etc/frr/frr.conf on the home Ubuntu VM. BGP to Oracle over both IPSec tunnels.
+! Oracle's BGP ASN (commercial realm) is 31898. Pick a private ASN for home, e.g. 65100.
+! Inside tunnel addresses: you choose them when creating the IPSec connection (BGP routing), e.g.
+!   tunnel 1: CPE 169.254.10.2/30, Oracle 169.254.10.1/30     tunnel 2: CPE 169.254.20.2/30, Oracle 169.254.20.1/30
+! Assign them first:  ip addr add 169.254.10.2/30 dev vti1 ; ip addr add 169.254.20.2/30 dev vti2 ; ip link set vti1 up ; ip link set vti2 up
+frr defaults traditional
+router bgp 65100
+ bgp router-id 192.168.50.1
+ no bgp ebgp-requires-policy
+ neighbor 169.254.10.1 remote-as 31898
+ neighbor 169.254.20.1 remote-as 31898
+ address-family ipv4 unicast
+  network 192.168.50.0/24
+ exit-address-family

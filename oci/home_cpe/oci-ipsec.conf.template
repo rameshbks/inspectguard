@@ -1,0 +1,39 @@
+# /etc/ipsec.d/oci-ipsec.conf on your home Ubuntu VM (the "on-prem" site / CPE).
+# Based on Oracle's Libreswan route-based VTI template (docs.oracle.com, "Libreswan" CPE configuration).
+# Replace: ${cpeLocalIP} = the VM's LAN IP (e.g. 192.168.1.50); ${cpePublicIpAddress} = your home router's public IP;
+#          ${oracleHeadend1/2} = the two Oracle VPN headend IPs shown on the IPSec connection page.
+conn oracle-tunnel-1
+     left=${cpeLocalIP}
+     leftid=${cpePublicIpAddress}
+     right=${oracleHeadend1}
+     authby=secret
+     leftsubnet=0.0.0.0/0
+     rightsubnet=0.0.0.0/0
+     auto=start
+     mark=5/0xffffffff
+     vti-interface=vti1
+     vti-routing=no
+     ikev2=no
+     ike=aes_cbc256-sha2_384;modp1536
+     phase2alg=aes_gcm256;modp1536
+     encapsulation=yes
+     ikelifetime=28800s
+     salifetime=3600s
+
+conn oracle-tunnel-2
+     left=${cpeLocalIP}
+     leftid=${cpePublicIpAddress}
+     right=${oracleHeadend2}
+     authby=secret
+     leftsubnet=0.0.0.0/0
+     rightsubnet=0.0.0.0/0
+     auto=start
+     mark=6/0xffffffff
+     vti-interface=vti2
+     vti-routing=no
+     ikev2=no
+     ike=aes_cbc256-sha2_384;modp1536
+     phase2alg=aes_gcm256;modp1536
+     encapsulation=yes
+     ikelifetime=28800s
+     salifetime=3600s

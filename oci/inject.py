@@ -1,0 +1,101 @@
+"""Tier A fault injector for Oracle Cloud. Run from your laptop (OCI CLI configured, `source oci/env`).
+
+  python3 oci/inject.py --scenario S1 --seed 1 --duration 1800 --out runs_oci
+
+Every scenario is a complete desired state of the four route tables; the injector switches
+healthy -> scenario -> healthy at random times and writes meta.json in the same schema as Tier B.
+STATUS: written against the OCI CLI documentation, NOT yet run against a live tenancy. Test S1 first (guide step 10).
+"""
+import argparse
+import json
+import os
+import random
+import subprocess
+import time
+
+E = os.environ
+NVA1, NVA2, DRG = E.get("NVA1_PRIVIP_OCID"), E.get("NVA2_PRIVIP_OCID"), E.get("DRG_OCID")
+APP, DB, ONPREM, ONPREM_SPEC = E.get("APP_CIDR"), E.get("DB_CIDR"), E.get("ONPREM_CIDR"), E.get("ONPREM_SPECIFIC")
+RT = {"app": E.get("RT_APP_OCID"), "db": E.get("RT_DB_OCID"), "ingress": E.get("RT_INGRESS_OCID"), "fw": E.get("RT_FW_OCID")}
+PAIRS = ["app>db", "app>onprem"]
+
+
+def rule(dst, target):
+    return {"destination": dst, "destinationType": "CIDR_BLOCK", "networkEntityId": target}
+
+
+def state(nva_fwd=None, nva_ret=None, **over):
+    nva_fwd, nva_ret = nva_fwd or NVA1, nva_ret or NVA1
+    s = {
+        "app": [rule(DB, nva_fwd), rule(ONPREM, nva_fwd)],          # spoke route table -> firewall
+        "db": [rule(APP, nva_ret)],                                  # return from db subnet -> firewall
+        "ingress": [rule(APP, nva_ret)],                             # return from on-prem (DRG attachment) -> firewall
+        "fw": [rule(ONPREM, DRG)],                                   # firewall subnet -> on-prem via DRG
+    }
+    s.update(over)
+    return s
+
+
+SCEN = {
+    "healthy": lambda: state(),
+    # S1 route precedence: a more-specific on-prem rule to the DRG beats the /24 -> firewall rule (longest prefix),
+    # and the matching return rule is removed, so app<->on-prem flows skip the firewall in both directions.
+    "S1": lambda: state(app=[rule(DB, NVA1), rule(ONPREM, NVA1), rule(ONPREM_SPEC, DRG)], ingress=[]),
+    # S2 asymmetric return: forward via nva1, return via nva2
+    "S2": lambda: state(nva_fwd=NVA1, nva_ret=NVA2),
+    # S3 HA failover to nva2 without session sync (revert = fail back)
+    "S3": lambda: state(nva_fwd=NVA2, nva_ret=NVA2),
+    # S4 route-table tampering with a stolen credential: all firewall rules removed (implicit VCN routing + DRG)
+    "S4": lambda: state(app=[rule(ONPREM, DRG)], db=[], ingress=[]),
+    # S5 coverage gap: the db subnet is not covered by any firewall rule (new subnet, rule never added)
+    "S5": lambda: state(app=[rule(ONPREM, NVA1)], db=[]),
+}
+META = {"S1": ("route_precedence", ["app>onprem"], 0), "S2": ("asymmetric_return", PAIRS, 0),
+        "S3": ("ha_state_loss", PAIRS, 60), "S4": ("route_tamper", PAIRS, 0), "S5": ("coverage_gap", ["app>db"], 0)}
+
+
+def apply(name):
+    for k, rules in SCEN[name]().items():
+        subprocess.run(["oci", "network", "route-table", "update", "--rt-id", RT[k], "--route-rules", json.dumps(rules),
+                        "--force"], check=True, capture_output=True)
+    return time.time()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--scenario", required=True, choices=[s for s in SCEN if s != "healthy"] + ["B0"])
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--duration", type=float, default=1800)   # 30 min per run, 60 s windows
+    ap.add_argument("--warmup", type=float, default=420)
+    ap.add_argument("--out", default="runs_oci")
+    a = ap.parse_args()
+    rng = random.Random(a.seed * 1000 + hash(a.scenario) % 997)
+    rid = f"{a.scenario}_s{a.seed}_{int(time.time())}"
+    os.makedirs(f"{a.out}/{rid}", exist_ok=True)
+    apply("healthy")
+    t_start = time.time()
+    meta = dict(run_id=rid, scenario=a.scenario, seed=a.seed, tier="A", duration=a.duration, t_start=t_start,
+                events=[], violations=[], kind="benign" if a.scenario == "B0" else META[a.scenario][0])
+    print(f"run {rid}: start collectors on nva1/nva2 and the workload on the app VM now (guide step 9)")
+    if a.scenario != "B0":
+        kind, pairs, burst = META[a.scenario]
+        length = rng.uniform(300, 600)
+        inj = rng.uniform(t_start + a.warmup, t_start + a.duration - 300 - length)
+        time.sleep(max(0, inj - time.time()))
+        t_on = apply(a.scenario); meta["events"].append({"t": t_on, "event": "apply"})
+        time.sleep(max(0, inj + length - time.time()))
+        t_off = apply("healthy"); meta["events"].append({"t": t_off, "event": "revert"})
+        spans = [(t_on, t_on + burst), (t_off, t_off + burst)] if burst else [(t_on, t_off)]
+        meta["violations"] = [{"pair": p, "start": s, "end": e, "kind": kind} for p in pairs for s, e in spans]
+    else:  # benign: re-apply the healthy state (a no-op route update) and an unrelated rule change
+        for _ in range(3):
+            time.sleep(rng.uniform(200, 400))
+            apply("healthy"); meta["events"].append({"t": time.time(), "event": "noop_route_update"})
+    time.sleep(max(0, t_start + a.duration - time.time()))
+    meta["t_end"] = time.time()
+    json.dump(meta, open(f"{a.out}/{rid}/meta.json", "w"), indent=1)
+    print(f"done: {a.out}/{rid}  -> now run oci/fetch_run.sh {rid}")
+
+
+if __name__ == "__main__":
+    main()

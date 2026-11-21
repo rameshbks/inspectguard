@@ -1,0 +1,6 @@
+oci/env
+runs/
+runs_oci/
+results*/
+__pycache__/
+.pytest_cache/
