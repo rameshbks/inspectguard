@@ -14,6 +14,8 @@ EOF
 modprobe nf_conntrack; sysctl --system >/dev/null
 # Ubuntu images on OCI ship iptables rules that reject forwarded traffic; remove them for the firewall role.
 iptables -F FORWARD 2>/dev/null || true; iptables -P FORWARD ACCEPT 2>/dev/null || true
+# ...and keep them gone after a reboot (OCI Ubuntu restores /etc/iptables/rules.v4 at boot)
+[ -f /etc/iptables/rules.v4 ] && sed -i '/-A FORWARD .*REJECT/d' /etc/iptables/rules.v4
 nft -f - <<'EOF'
 table inet fw {
   counter invalid_drop {}
