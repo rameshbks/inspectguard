@@ -10,7 +10,9 @@ param(
   [Parameter(Mandatory = $true)][string]$PubKey,
   [int]$WaitSeconds = 120
 )
-$ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 turns any stderr line of a native command into an error record;
+# "Continue" keeps the loop alive so a capacity error is read and retried instead of ending the script.
+$ErrorActionPreference = "Continue"
 $cfg = Get-Content "$HOME\.oci\config"
 $T = (($cfg | Select-String '^tenancy=') -split '=', 2)[1].Trim()
 Write-Host "tenancy: $T"
@@ -18,7 +20,7 @@ Write-Host "tenancy: $T"
 $ads = (oci iam availability-domain list --compartment-id $T | ConvertFrom-Json).data.name
 $subs = (oci network subnet list --compartment-id $T --all | ConvertFrom-Json).data
 $img = (oci compute image list --compartment-id $T --operating-system "Canonical Ubuntu" --operating-system-version "24.04" `
-        --shape "VM.Standard.A1.Flex" --sort-by TIMECREATED --sort-order DESC --limit 1 | ConvertFrom-Json).data[0]
+        --shape "VM.Standard.A1.Flex" --sort-by TIMECREATED --sort-order DESC --limit 1 2>$null | ConvertFrom-Json).data[0]
 Write-Host "image: $($img.'display-name')"
 '{"ocpus": 1, "memoryInGBs": 6}' | Set-Content -Encoding ascii "$env:TEMP\a1shape.json"
 
@@ -41,10 +43,10 @@ while ($true) {
     $sid = ($subs | Where-Object { $_.'display-name' -eq $vm.subnet }).id
     foreach ($ad in $ads) {
       $stamp = Get-Date -Format "HH:mm:ss"
-      $out = oci compute instance launch --availability-domain $ad --compartment-id $T `
+      $out = cmd /c oci compute instance launch --availability-domain $ad --compartment-id $T `
                --shape "VM.Standard.A1.Flex" --shape-config "file://$env:TEMP\a1shape.json" `
                --image-id $img.id --subnet-id $sid --private-ip $vm.ip --assign-public-ip true `
-               --display-name $vm.name --ssh-authorized-keys-file $PubKey 2>&1 | Out-String
+               --display-name $vm.name --ssh-authorized-keys-file "$PubKey" "2>&1" | Out-String
       if ($LASTEXITCODE -eq 0) { Write-Host "$stamp  CREATED $($vm.name) in $ad"; break }
       elseif ($out -match "Out of host capacity|Out of capacity|InternalError") { Write-Host "$stamp  $($vm.name) $ad : no capacity" }
       else { Write-Host "$stamp  $($vm.name) $ad : unexpected error, stopping:`n$out"; exit 1 }
