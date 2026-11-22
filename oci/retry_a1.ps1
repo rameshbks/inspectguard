@@ -3,12 +3,13 @@
 #
 #   powershell -ExecutionPolicy Bypass -File retry_a1.ps1 -PubKey "C:\path\ssh-key-2026-11-22.key.pub"
 #
+# Each launch is tried once (--no-retry); rounds are 5 min apart; Oracle rate limits (429) pause it 10 min.
 # It looks up everything else itself (tenancy, ADs, subnets, newest Ubuntu 24.04 Arm image),
 # tries every AD for each missing VM, waits, and repeats. It stops when both VMs exist, or on any
 # error other than "out of capacity" (for example a limit error), so it can never create extras.
 param(
   [Parameter(Mandatory = $true)][string]$PubKey,
-  [int]$WaitSeconds = 120
+  [int]$WaitSeconds = 300
 )
 # Windows PowerShell 5.1 turns any stderr line of a native command into an error record;
 # "Continue" keeps the loop alive so a capacity error is read and retried instead of ending the script.
@@ -46,9 +47,10 @@ while ($true) {
       $out = cmd /c oci compute instance launch --availability-domain $ad --compartment-id $T `
                --shape "VM.Standard.A1.Flex" --shape-config "file://$env:TEMP\a1shape.json" `
                --image-id $img.id --subnet-id $sid --private-ip $vm.ip --assign-public-ip true `
-               --display-name $vm.name --ssh-authorized-keys-file "$PubKey" "2>&1" | Out-String
+               --display-name $vm.name --ssh-authorized-keys-file "$PubKey" --no-retry "2>&1" | Out-String
       if ($LASTEXITCODE -eq 0) { Write-Host "$stamp  CREATED $($vm.name) in $ad"; break }
       elseif ($out -match "Out of host capacity|Out of capacity|InternalError") { Write-Host "$stamp  $($vm.name) $ad : no capacity" }
+      elseif ($out -match "TooManyRequests|429") { Write-Host "$stamp  rate-limited by Oracle; pausing 10 min"; Start-Sleep -Seconds 600 }
       else { Write-Host "$stamp  $($vm.name) $ad : unexpected error, stopping:`n$out"; exit 1 }
     }
   }
