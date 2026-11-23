@@ -90,7 +90,7 @@ def fetch_audit(t0, t1, out_dir):
         for e in ev:
             name = (e.get("data") or {}).get("event-name") or e.get("event-type", "")
             if "RouteTable" in name and not name.startswith(("Get", "List")):   # changes only, not reads
-                t = e["event-time"].replace("Z", "").split("+")[0]
+                t = e["event-time"].replace("Z", "+00:00")      # keep the UTC offset; Tier B lab times are local
                 f.write(f"[{t}] {name}\n")
 
 
