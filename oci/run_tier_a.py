@@ -123,7 +123,7 @@ def one_run(a, scenario, seed):
     time.sleep(20)
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
         print(f"[{time.strftime('%H:%M:%S')}] starting firewall collector on {host}")
-        ssh(key, host, f"sudo pkill -f nva_collect.sh; nohup sudo bash ~/nva_collect.sh {rid} < /dev/null > /dev/null 2>&1 &", check=False)
+        ssh(key, host, f"sudo pkill -f '[n]va_collect.sh'; nohup sudo bash ~/nva_collect.sh {rid} < /dev/null > /dev/null 2>&1 &", check=False)
     dst = json.dumps({"db": "10.0.3.10", "db2": a.db2})
     print(f"[{time.strftime('%H:%M:%S')}] starting traffic on app")
     ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags && IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
@@ -160,7 +160,7 @@ def one_run(a, scenario, seed):
     meta["t_end"] = time.time()
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
-        ssh(key, host, "sudo pkill -f nva_collect.sh; sudo pkill -f 'conntrack -E'", check=False)
+        ssh(key, host, "sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'", check=False)
     for host, n in ((E["NVA1_SSH"], "1"), (E["NVA2_SSH"], "2")):
         scp_from(key, host, f"runs/{rid}/fw_*.log", os.path.join(out, f"fw_nva{n}.log"))
         scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
