@@ -125,17 +125,24 @@ def one_run(a, scenario, seed):
     os.makedirs(out)
     E, key = os.environ, a.key
     print(f"[{time.strftime('%H:%M:%S')}] run {rid}: setting healthy routes")
+    stop_all(key)
     inject.apply("healthy")
     print(f"[{time.strftime('%H:%M:%S')}] healthy routes set")
     time.sleep(20)
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
         print(f"[{time.strftime('%H:%M:%S')}] starting firewall collector on {host}")
-        ssh(key, host, f"sudo pkill -f '[n]va_collect.sh'; nohup sudo bash ~/nva_collect.sh {rid} < /dev/null > /dev/null 2>&1 &", check=False)
+        ssh(key, host, f"nohup sudo bash ~/nva_collect.sh {rid} < /dev/null > /dev/null 2>&1 &")
+        time.sleep(2)
+        if ssh(key, host, "pgrep -fc '[c]onntrack -E'", check=False).stdout.strip() in ("", "0"):
+            raise RuntimeError(f"firewall collector did not start on {host}")
     dst = json.dumps({"db": "10.0.3.10", "db2": a.db2})
     print(f"[{time.strftime('%H:%M:%S')}] starting traffic on app")
     # ';' not '&&': with 'a && b &' bash backgrounds the whole list, whose output still holds the SSH session open
-    ssh(key, E["APP_SSH"], f"pkill -f '[t]raffic.py'; mkdir -p ~/runs/{rid}/flags; IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
+    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags; IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
                            f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} < /dev/null > /dev/null 2>&1 &")
+    time.sleep(3)
+    if ssh(key, E["APP_SSH"], "pgrep -fc '[t]raffic.py'", check=False).stdout.strip() in ("", "0"):
+        raise RuntimeError("traffic generator did not start on app")
     t_start = time.time()
     meta = dict(run_id=rid, scenario=scenario, seed=seed, tier="A", duration=a.duration, t_start=t_start,
                 events=[], violations=[], kind="benign" if scenario == "B0" else inject.META[scenario][0])
