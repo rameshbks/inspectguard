@@ -37,7 +37,7 @@ def convert(path, spoke_cidr):
         k = (d["sourceAddress"], d["destinationAddress"], int(d["sourcePort"]), int(d["destinationPort"]), PROTO[d["protocol"]])
         if ipaddress.ip_address(k[0]) in spoke:
             fwd[k].append(d)
-        else:
+        elif d.get("action", "ACCEPT") == "ACCEPT":      # a REJECTed reply never reached the app
             rev[(k[1], k[0], k[3], k[2], k[4])].append(d)
     out, fid = [], 0
     for k, recs in fwd.items():

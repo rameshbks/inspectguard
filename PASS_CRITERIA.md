@@ -20,6 +20,10 @@ seeing results is not allowed; if a target is missed, the paper reports it and n
 - Windows that partly overlap a violation, and the window right after it ends, are a guard band (label -1),
   excluded from scoring and reported as a count.
 
+## Baselines fixed in advance (added 2026-11-23, before the main Tier A analysis)
+- B4 multi-signal rule: coverage < 0.95 OR fw_halfopen_frac > 0.2 OR invalid_drops > 100 per window OR share_shift > 0.3.
+  InspectGuard's ML must beat this, not only the single-threshold rule, for the paper to claim value from ML.
+
 ## Targets (reported honestly either way)
 1. InspectGuard (M2) beats the best baseline on F1 in at least 4 of 5 bypass scenarios, Wilcoxon p < 0.05 on per-run F1.
 2. At most 1 false alarm per hour on B0 benign runs in Tier A.

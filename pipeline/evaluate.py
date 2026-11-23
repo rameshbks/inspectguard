@@ -52,6 +52,13 @@ def b2_rule(df):
     return (df.coverage < 0.95).astype(int).values
 
 
+def b4_multi_rule(df):
+    """Hand-tuned multi-signal rule an expert would write: coverage gap OR half-open sessions OR firewall drop
+    burst OR firewall share shift. Thresholds fixed in PASS_CRITERIA.md before the main runs."""
+    return ((df.coverage < 0.95) | (df.fw_halfopen_frac > 0.2) | (df.invalid_drops > 100) |
+            (df.share_shift > 0.3)).astype(int).values
+
+
 def iforest(train, test, cols, q=0.99, seed=0):
     m = IsolationForest(n_estimators=200, random_state=seed).fit(train[cols])
     s_tr, s_te = -m.score_samples(train[cols]), -m.score_samples(test[cols])
@@ -110,6 +117,7 @@ def run_models(train, test, df_all, runs_dir):
     preds = {}
     preds["B1_static_check"] = (b1_static(test, runs_dir), None)
     preds["B2_log_gap_rule"] = (b2_rule(test), None)
+    preds["B4_multi_signal_rule"] = (b4_multi_rule(test), None)
     benign_tr = train[train.label == 0]
     preds["B3_volume_iforest"] = iforest(benign_tr, test, VOLUME)
     preds["M1_iforest_full"] = iforest(benign_tr, test, FEATURES)
