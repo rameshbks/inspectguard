@@ -29,15 +29,16 @@ def load_env(path):
             os.environ[k.strip()] = v.split("#")[0].strip()
 
 
-def run(cmd, check=True, **kw):
-    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+def run(cmd, check=True, timeout=600, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, **kw)
     if check and r.returncode != 0:
         raise RuntimeError(f"{' '.join(cmd[:4])}... failed:\n{r.stdout}\n{r.stderr}")
     return r
 
 
 def ssh(key, host, command, check=True):
-    return run(["ssh", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15", host, command], check)
+    return run(["ssh", "-n", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15", host, command],
+               check, timeout=60)
 
 
 def scp_from(key, host, remote, local):
@@ -118,12 +119,15 @@ def one_run(a, scenario, seed):
     E, key = os.environ, a.key
     print(f"[{time.strftime('%H:%M:%S')}] run {rid}: setting healthy routes")
     inject.apply("healthy")
+    print(f"[{time.strftime('%H:%M:%S')}] healthy routes set")
     time.sleep(20)
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
-        ssh(key, host, f"nohup sudo bash ~/nva_collect.sh {rid} > /dev/null 2>&1 &")
+        print(f"[{time.strftime('%H:%M:%S')}] starting firewall collector on {host}")
+        ssh(key, host, f"sudo pkill -f nva_collect.sh; nohup sudo bash ~/nva_collect.sh {rid} < /dev/null > /dev/null 2>&1 &", check=False)
     dst = json.dumps({"db": "10.0.3.10", "db2": a.db2})
+    print(f"[{time.strftime('%H:%M:%S')}] starting traffic on app")
     ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags && IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
-                           f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} > /dev/null 2>&1 &")
+                           f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} < /dev/null > /dev/null 2>&1 &")
     t_start = time.time()
     meta = dict(run_id=rid, scenario=scenario, seed=seed, tier="A", duration=a.duration, t_start=t_start,
                 events=[], violations=[], kind="benign" if scenario == "B0" else inject.META[scenario][0])
