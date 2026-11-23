@@ -89,7 +89,7 @@ def fetch_audit(t0, t1, out_dir):
     with open(os.path.join(out_dir, "routes_oci.log"), "w") as f:
         for e in ev:
             name = (e.get("data") or {}).get("event-name") or e.get("event-type", "")
-            if "RouteTable" in name or "routetable" in name.lower():
+            if "RouteTable" in name and not name.startswith(("Get", "List")):   # changes only, not reads
                 t = e["event-time"].replace("Z", "").split("+")[0]
                 f.write(f"[{t}] {name}\n")
 
@@ -176,6 +176,8 @@ def one_run(a, scenario, seed):
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
     stop_all(key)
     for host, n in ((E["NVA1_SSH"], "1"), (E["NVA2_SSH"], "2")):
+        ssh(key, host, f"sudo chown -R $(id -un) ~/runs/{rid} /root/runs/{rid} 2>/dev/null; "
+                       f"[ -d /root/runs/{rid} ] && sudo cp -r /root/runs/{rid} ~/runs/ && sudo chown -R $(id -un) ~/runs/{rid}", check=False)
         scp_from(key, host, f"runs/{rid}/fw_*.log", os.path.join(out, f"fw_nva{n}.log"))
         scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
     scp_from(key, E["APP_SSH"], f"runs/{rid}/client.jsonl", os.path.join(out, "client.jsonl"))
