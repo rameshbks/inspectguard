@@ -1,0 +1,201 @@
+"""One complete Tier A run from a Windows, macOS or Linux laptop (needs Python 3, OpenSSH and the OCI CLI).
+
+  python oci/run_tier_a.py --env oci/env.rameshbks --key ssh-key.key --scenario S5 --seed 1
+  python oci/run_tier_a.py --env ... --key ... --batch "S2 S3 S4 S5 B0" --seeds "1 2"       # overnight
+
+Per run: set the healthy routes, start the firewall collectors and the traffic generator over SSH,
+inject the scenario at a random time (oci/inject.py logic), revert, stop everything, then pull the
+firewall logs, the app-subnet VCN flow logs and the route-table audit events into runs_oci/<run-id>/
+in the same layout as the Tier B lab, so pipeline.evaluate runs on it unchanged.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import random
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+
+
+def load_env(path):
+    for line in open(path):
+        line = line.strip()
+        if line.startswith("export ") and "=" in line:
+            k, v = line[7:].split("=", 1)
+            os.environ[k.strip()] = v.split("#")[0].strip()
+
+
+def run(cmd, check=True, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"{' '.join(cmd[:4])}... failed:\n{r.stdout}\n{r.stderr}")
+    return r
+
+
+def ssh(key, host, command, check=True):
+    return run(["ssh", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15", host, command], check)
+
+
+def scp_from(key, host, remote, local):
+    return run(["scp", "-i", key, "-o", "StrictHostKeyChecking=accept-new", f"{host}:{remote}", local], check=False)
+
+
+def iso(t):
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def oci_json(args):
+    r = run(["oci"] + args)
+    return json.loads(r.stdout) if r.stdout.strip() else {}
+
+
+def fetch_flowlogs(t0, t1, out_path):
+    """Page through Logging Search for the app-subnet flow log between t0 and t1."""
+    comp, log_id = os.environ["COMPARTMENT_OCID"], os.environ["FLOWLOG_OCID"]
+    groups = oci_json(["logging", "log-group", "list", "--compartment-id", comp]).get("data", [])
+    group_id = None
+    for g in groups:
+        logs = oci_json(["logging", "log", "list", "--log-group-id", g["id"]]).get("data", [])
+        if any(l["id"] == log_id for l in logs):
+            group_id = g["id"]
+            break
+    if not group_id:
+        raise RuntimeError("flow log not found in any log group; check FLOWLOG_OCID")
+    query = f'search "{comp}/{group_id}/{log_id}"'
+    results, page = [], None
+    while True:
+        args = ["logging-search", "search-logs", "--search-query", query, "--time-start", iso(t0), "--time-end", iso(t1),
+                "--limit", "1000"]
+        if page:
+            args += ["--page", page]
+        resp = oci_json(args)
+        results += resp.get("data", {}).get("results", [])
+        page = resp.get("opc-next-page")
+        if not page:
+            break
+        time.sleep(1.5)  # stay under the free-tier request rate
+    json.dump({"data": {"results": results}}, open(out_path, "w"))
+    return len(results)
+
+
+def fetch_audit(t0, t1, out_dir):
+    ev = oci_json(["audit", "event", "list", "--compartment-id", os.environ["COMPARTMENT_OCID"],
+                   "--start-time", iso(t0), "--end-time", iso(t1), "--all"]).get("data", [])
+    with open(os.path.join(out_dir, "routes_oci.log"), "w") as f:
+        for e in ev:
+            name = (e.get("data") or {}).get("event-name") or e.get("event-type", "")
+            if "RouteTable" in name or "routetable" in name.lower():
+                t = e["event-time"].replace("Z", "").split("+")[0]
+                f.write(f"[{t}] {name}\n")
+
+
+def merge_counters(out_dir):
+    def rows(p):
+        return [json.loads(l) for l in open(p)] if os.path.exists(p) and os.path.getsize(p) else []
+    a, b = rows(os.path.join(out_dir, "c1.jsonl")), rows(os.path.join(out_dir, "c2.jsonl"))
+    j = 0
+    with open(os.path.join(out_dir, "counters.jsonl"), "w") as f:
+        for x in a:
+            while j + 1 < len(b) and b[j + 1]["t"] <= x["t"]:
+                j += 1
+            y = b[j] if b else {}
+            v1 = next((v for k, v in x.items() if k != "t"), {})
+            v2 = next((v for k, v in y.items() if k != "t"), {})
+            f.write(json.dumps({"t": x["t"], "nva1": v1, "nva2": v2}) + "\n")
+
+
+def one_run(a, scenario, seed):
+    sys.path.insert(0, HERE)
+    import inject  # noqa: E402  (reads the environment loaded above)
+    rng = random.Random(seed * 1000 + sum(map(ord, scenario)))
+    rid = f"{scenario}_s{seed}_{int(time.time())}"
+    out = os.path.join(ROOT, "runs_oci", rid)
+    os.makedirs(out)
+    E, key = os.environ, a.key
+    print(f"[{time.strftime('%H:%M:%S')}] run {rid}: setting healthy routes")
+    inject.apply("healthy")
+    time.sleep(20)
+    for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+        ssh(key, host, f"nohup sudo bash ~/nva_collect.sh {rid} > /dev/null 2>&1 &")
+    dst = json.dumps({"db": "10.0.3.10", "db2": a.db2})
+    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags && IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
+                           f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} > /dev/null 2>&1 &")
+    t_start = time.time()
+    meta = dict(run_id=rid, scenario=scenario, seed=seed, tier="A", duration=a.duration, t_start=t_start,
+                events=[], violations=[], kind="benign" if scenario == "B0" else inject.META[scenario][0])
+    if scenario == "B0":
+        for _ in range(3):
+            time.sleep(rng.uniform(200, 400))
+            inject.apply("healthy")
+            meta["events"].append({"t": time.time(), "event": "noop_route_update"})
+    else:
+        kind, pairs, burst = inject.META[scenario]
+        if not a.db2.startswith("192.168."):      # no VPN yet: only the app>db pair carries traffic
+            if "app>db" not in pairs:
+                raise RuntimeError(f"{scenario} needs the on-prem VPN (use --db2 192.168.50.10 once it is up)")
+            pairs = ["app>db"]
+        length = rng.uniform(300, 600)
+        inj = rng.uniform(t_start + a.warmup, t_start + a.duration - 300 - length)
+        print(f"[{time.strftime('%H:%M:%S')}] traffic running; injection at {time.strftime('%H:%M:%S', time.localtime(inj))} "
+              f"for {length / 60:.1f} min")
+        time.sleep(max(0, inj - time.time()))
+        t_on = inject.apply(scenario)
+        meta["events"].append({"t": t_on, "event": "apply"})
+        print(f"[{time.strftime('%H:%M:%S')}] {scenario} applied")
+        time.sleep(max(0, inj + length - time.time()))
+        t_off = inject.apply("healthy")
+        meta["events"].append({"t": t_off, "event": "revert"})
+        print(f"[{time.strftime('%H:%M:%S')}] reverted to healthy")
+        spans = [(t_on, t_on + burst), (t_off, t_off + burst)] if burst else [(t_on, t_off)]
+        meta["violations"] = [{"pair": p, "start": s, "end": e, "kind": kind} for p in pairs for s, e in spans]
+    time.sleep(max(0, t_start + a.duration - time.time()))
+    meta["t_end"] = time.time()
+    json.dump(meta, open(os.path.join(out, "meta.json"), "w"), indent=1)
+    for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+        ssh(key, host, "sudo pkill -f nva_collect.sh; sudo pkill -f 'conntrack -E'", check=False)
+    for host, n in ((E["NVA1_SSH"], "1"), (E["NVA2_SSH"], "2")):
+        scp_from(key, host, f"runs/{rid}/fw_*.log", os.path.join(out, f"fw_nva{n}.log"))
+        scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
+    scp_from(key, E["APP_SSH"], f"runs/{rid}/client.jsonl", os.path.join(out, "client.jsonl"))
+    merge_counters(out)
+    print(f"[{time.strftime('%H:%M:%S')}] waiting 5 min for flow logs to arrive")
+    time.sleep(300)
+    n = fetch_flowlogs(t_start - 120, meta["t_end"] + 180, os.path.join(out, "flowlogs.json"))
+    sys.path.insert(0, ROOT)
+    from pipeline.oci_flowlogs import convert
+    lines = convert(os.path.join(out, "flowlogs.json"), E["APP_CIDR"])
+    open(os.path.join(out, "flow_spoke.log"), "w").write("\n".join(lines) + "\n")
+    fetch_audit(t_start - 120, meta["t_end"] + 60, out)
+    print(f"[{time.strftime('%H:%M:%S')}] done {rid}: {n} flow-log records, {len(lines)} flow events")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--env", required=True)
+    ap.add_argument("--key", required=True)
+    ap.add_argument("--scenario"); ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--batch"); ap.add_argument("--seeds", default="1")
+    ap.add_argument("--duration", type=float, default=1800)
+    ap.add_argument("--warmup", type=float, default=420)
+    ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
+    a = ap.parse_args()
+    load_env(a.env)
+    jobs = [(s, int(k)) for k in a.seeds.split() for s in a.batch.split()] if a.batch else [(a.scenario, a.seed)]
+    for s, k in jobs:
+        try:
+            one_run(a, s, k)
+        except Exception as e:  # keep the batch going; the failed run is listed for the paper's excluded-runs table
+            print(f"RUN FAILED {s} seed {k}: {e}")
+            try:
+                sys.path.insert(0, HERE); import inject; inject.apply("healthy")
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    main()
