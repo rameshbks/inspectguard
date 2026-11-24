@@ -57,10 +57,27 @@ META = {"S1": ("route_precedence", ["app>onprem"], 0), "S2": ("asymmetric_return
         "S3": ("ha_state_loss", PAIRS, 60), "S4": ("route_tamper", PAIRS, 0), "S5": ("coverage_gap", ["app>db"], 0)}
 
 
+def _update(k, rules):
+    """One route-table update with a hard time limit; the CLI's own retry loop can otherwise wait for an hour."""
+    cmd = ["oci", "--no-retry", "--read-timeout", "60", "--connection-timeout", "20",
+           "network", "route-table", "update", "--rt-id", RT[k], "--route-rules", json.dumps(rules), "--force"]
+    for attempt in range(1, 6):
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
+            if r.returncode == 0:
+                return
+            err = (r.stderr or "").strip().splitlines()[-1:] or ["?"]
+        except subprocess.TimeoutExpired:
+            err = ["timed out after 90 s"]
+        print(f"[{time.strftime('%H:%M:%S')}]   route table {k}: attempt {attempt} failed ({err[0][:120]}); retrying in 20 s",
+              flush=True)
+        time.sleep(20)
+    raise RuntimeError(f"route table {k} could not be updated after 5 attempts")
+
+
 def apply(name):
     for k, rules in SCEN[name]().items():
-        subprocess.run(["oci", "network", "route-table", "update", "--rt-id", RT[k], "--route-rules", json.dumps(rules),
-                        "--force"], check=True, capture_output=True)
+        _update(k, rules)
     return time.time()
 
 

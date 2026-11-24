@@ -163,6 +163,9 @@ def one_run(a, scenario, seed):
               f"for {length / 60:.1f} min")
         time.sleep(max(0, inj - time.time()))
         t_on = inject.apply(scenario)
+        if t_on - inj > 120:  # a late injection breaks the planned timing; drop the run rather than keep a bad label
+            inject.apply("healthy")
+            raise RuntimeError(f"{scenario} applied {(t_on - inj) / 60:.0f} min late; run discarded")
         meta["events"].append({"t": t_on, "event": "apply"})
         print(f"[{time.strftime('%H:%M:%S')}] {scenario} applied")
         time.sleep(max(0, inj + length - time.time()))
