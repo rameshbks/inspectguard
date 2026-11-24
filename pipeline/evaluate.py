@@ -21,7 +21,7 @@ from sklearn.ensemble import IsolationForest
 from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
 from xgboost import XGBClassifier
 
-from pipeline.features import FEATURES, build
+from pipeline.features import FEATURES, build, load_meta
 
 warnings.filterwarnings("ignore")
 VOLUME = ["n_new", "noreply_frac"]
@@ -38,7 +38,7 @@ def b1_static(df, runs_dir, period=60.0):
     for run, g in df.groupby("run"):
         fpath = os.path.join(runs_dir, run, "fib.jsonl")
         if not os.path.exists(fpath):
-            meta = json.load(open(os.path.join(runs_dir, run, "meta.json")))
+            meta = load_meta(os.path.join(runs_dir, run))
             ev = [e["t"] for e in meta["events"] if e["event"] in ("apply", "revert")]
             if meta["scenario"] not in ("S1", "S4", "S5") or len(ev) < 2:
                 continue
@@ -93,7 +93,7 @@ def xgb(train, test, cols, seed=0):
 def guard_band(df, runs_dir, window):
     lab = df.label.values.copy()
     for run, g in df.groupby("run"):
-        meta = json.load(open(os.path.join(runs_dir, run, "meta.json")))
+        meta = load_meta(os.path.join(runs_dir, run))
         for i, row in g.iterrows():
             for v in meta["violations"]:
                 if v["pair"] != row.pair:
@@ -105,16 +105,17 @@ def guard_band(df, runs_dir, window):
     return lab
 
 
-def ttd(df, alerts, runs_dir):
-    """Seconds from injection to the first alerted window that overlaps the violation, per run."""
+def ttd(df, alerts, runs_dir, window):
+    """Seconds from violation onset to the first alert, per run. An alert is raised when its window closes,
+    so the first alerted window that closes after the onset counts (it may have opened before the onset)."""
     res = {}
     for run, g in df.groupby("run"):
-        meta = json.load(open(os.path.join(runs_dir, run, "meta.json")))
-        on = [e["t"] for e in meta["events"] if e["event"] == "apply"]
-        if not on:
+        meta = load_meta(os.path.join(runs_dir, run))
+        if not meta.get("violations"):
             continue
-        hit = g[(alerts[g.index] == 1) & (g.t + 10 > on[0])]
-        res[run] = (hit.t.min() + 10 - on[0]) if len(hit) else np.nan  # alert is raised at window close
+        onset = min(v["start"] for v in meta["violations"])
+        hit = g[(alerts[g.index] == 1) & (g.t + window > onset)]
+        res[run] = (hit.t.min() + window - onset) if len(hit) else np.nan
     return res
 
 
@@ -173,7 +174,7 @@ def main():
                 r = score(g.label.values, g.alert.values)
                 per_run.append(dict(model=model, run=run, scenario=g.scenario.iloc[0], **r,
                                     fa_windows=int(((g.label == 0) & (g.alert == 1)).sum()), windows=len(g)))
-            for run, v in ttd(test_m, test_m.alert.values, runs_dir).items():
+            for run, v in ttd(test_m, test_m.alert.values, runs_dir, a.window).items():
                 ttd_rows.append(dict(model=model, run=run, scenario=run.split("_")[0], ttd_s=v))
     # --- RQ4: leave-one-scenario-out ---
     for scen in [s for s in sorted(df.scenario.unique()) if s != "B0"]:

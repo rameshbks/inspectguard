@@ -83,8 +83,41 @@ def event_times(pattern):
     return sorted(ts)
 
 
+def load_meta(run_dir):
+    """meta.json with violation onsets taken from the cloud's own audit log when it is present (Tier A).
+
+    The injector stamps a change after its last route-table update returns; the cloud starts applying the
+    change at the first update, typically 30-45 s earlier. Ground truth therefore uses the first audited
+    UpdateRouteTable of each change (within 120 s before the injector's stamp). Burst violations keep their
+    length; span violations keep their end (the revert has finished by then)."""
+    meta = json.load(open(os.path.join(run_dir, "meta.json")))
+    audit = event_times(os.path.join(run_dir, "routes_oci.log"))
+    if not audit or not meta.get("violations"):
+        return meta
+    stamps = [e["t"] for e in meta.get("events", []) if e.get("event") in ("apply", "revert")]
+
+    def onset(t):
+        near = [a for a in audit if t - 120 <= a <= t + 1]
+        return min(near) if near else t
+
+    out = []
+    for v in meta["violations"]:
+        v = dict(v)
+        ev = next((t for t in stamps if abs(t - v["start"]) < 1e-3), None)
+        if ev is not None:
+            d = ev - onset(ev)
+            span = any(abs(t - v["end"]) < 1e-3 for t in stamps)
+            v["start"] -= d
+            if not span:
+                v["end"] -= d
+        out.append(v)
+    meta["violations"] = out
+    meta["ground_truth"] = "audit"
+    return meta
+
+
 def build(run_dir, window=10.0, gated=True):
-    meta = json.load(open(f"{run_dir}/meta.json"))
+    meta = load_meta(run_dir)
     spoke = read_flows(f"{run_dir}/flow_spoke.log")
     fw = {n: read_flows(f"{run_dir}/fw_{n}.log") for n in ("nva1", "nva2")}
     idx = match_index(fw)
