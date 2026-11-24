@@ -206,8 +206,20 @@ def main():
     ap.add_argument("--duration", type=float, default=1800)
     ap.add_argument("--warmup", type=float, default=420)
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
+    ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
     a = ap.parse_args()
     load_env(a.env)
+    if a.fetch:
+        out = a.fetch.rstrip("\\/")
+        meta = json.load(open(os.path.join(out, "meta.json")))
+        n = fetch_flowlogs(meta["t_start"] - 120, meta["t_end"] + 180, os.path.join(out, "flowlogs.json"))
+        sys.path.insert(0, ROOT)
+        from pipeline.oci_flowlogs import convert
+        lines = convert(os.path.join(out, "flowlogs.json"), E["APP_CIDR"])
+        open(os.path.join(out, "flow_spoke.log"), "w").write("\n".join(lines) + "\n")
+        fetch_audit(meta["t_start"] - 120, meta["t_end"] + 60, out)
+        print(f"[{time.strftime('%H:%M:%S')}] fetched {out}: {n} flow-log records, {len(lines)} flow events")
+        return
     jobs = [(s, int(k)) for k in a.seeds.split() for s in a.batch.split()] if a.batch else [(a.scenario, a.seed)]
     for s, k in jobs:
         try:
