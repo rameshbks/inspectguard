@@ -30,10 +30,25 @@ NVA = {"10.10.1.11", "10.10.1.12"}
 
 # ---------------------------------------------------------------- baselines -------------------------------
 def b1_static(df, runs_dir, period=60.0):
-    """Periodic static check (Batfish-style): every `period` s, check that the route tables point at a firewall."""
+    """Periodic static check (Batfish-style): every `period` s, check that the route tables point at a firewall.
+    Tier B reads the sampled forwarding tables (fib.jsonl). Tier A has no FIB samples; there the check is a poll of
+    the route tables every 300 s, whose result is fully determined by the injected route state: S1/S4/S5 point a
+    route away from the firewalls (detectable), S2/S3 still point at a firewall (not detectable by this check)."""
     out = np.zeros(len(df), dtype=int)
     for run, g in df.groupby("run"):
-        fib = [json.loads(l) for l in open(os.path.join(runs_dir, run, "fib.jsonl"))]
+        fpath = os.path.join(runs_dir, run, "fib.jsonl")
+        if not os.path.exists(fpath):
+            meta = json.load(open(os.path.join(runs_dir, run, "meta.json")))
+            ev = [e["t"] for e in meta["events"] if e["event"] in ("apply", "revert")]
+            if meta["scenario"] not in ("S1", "S4", "S5") or len(ev) < 2:
+                continue
+            polls = np.arange(meta["t_start"], meta["t_start"] + meta["duration"], 300.0)
+            for i, row in g.iterrows():
+                last = polls[polls <= row.t + 60]
+                if len(last) and ev[0] <= last[-1] < ev[1]:
+                    out[df.index.get_loc(i)] = 1
+            continue
+        fib = [json.loads(l) for l in open(fpath)]
         t0 = fib[0]["t"]
         snaps = [f for f in fib if (f["t"] - t0) % period < 1.0]
         for i, row in g.iterrows():

@@ -1,0 +1,37 @@
+{
+  "zones": {
+    "spoke_app": [
+      "10.0.1.0/24"
+    ],
+    "onprem_db": [
+      "10.0.3.0/24"
+    ],
+    "onprem_home": [
+      "192.168.50.0/24"
+    ],
+    "fw": [
+      "10.0.2.0/24"
+    ]
+  },
+  "must_inspect": [
+    {
+      "src": "spoke_app",
+      "dst": "onprem_db"
+    },
+    {
+      "src": "spoke_app",
+      "dst": "onprem_home"
+    }
+  ],
+  "pairs": {
+    "app>db": [
+      "spoke_app",
+      "onprem_db"
+    ]
+  },
+  "representatives": {
+    "spoke_app": "10.0.1.10",
+    "onprem_db": "10.0.3.10",
+    "onprem_home": "192.168.50.10"
+  }
+}
