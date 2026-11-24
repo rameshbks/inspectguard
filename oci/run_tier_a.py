@@ -215,7 +215,7 @@ def main():
         n = fetch_flowlogs(meta["t_start"] - 120, meta["t_end"] + 180, os.path.join(out, "flowlogs.json"))
         sys.path.insert(0, ROOT)
         from pipeline.oci_flowlogs import convert
-        lines = convert(os.path.join(out, "flowlogs.json"), E["APP_CIDR"])
+        lines = convert(os.path.join(out, "flowlogs.json"), os.environ["APP_CIDR"])
         open(os.path.join(out, "flow_spoke.log"), "w").write("\n".join(lines) + "\n")
         fetch_audit(meta["t_start"] - 120, meta["t_end"] + 60, out)
         print(f"[{time.strftime('%H:%M:%S')}] fetched {out}: {n} flow-log records, {len(lines)} flow events")
