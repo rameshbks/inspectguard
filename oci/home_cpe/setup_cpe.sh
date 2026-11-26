@@ -10,6 +10,9 @@ HEAD2=198.51.100.12                            # Oracle VPN IP, tunnel ...-2
 read -rsp "Shared secret for tunnel 1 (Oracle IP $HEAD1): " S1; echo
 read -rsp "Shared secret for tunnel 2 (Oracle IP $HEAD2): " S2; echo
 
+# Libreswan 5 refuses IKEv1 unless allowed globally; Oracle's Libreswan template is IKEv1.
+grep -q "ikev1-policy" /etc/ipsec.conf || sed -i '/^config setup/a\        ikev1-policy=accept' /etc/ipsec.conf
+
 # ---- IPSec (route-based VTI, Oracle's Libreswan template; IKEv1; NAT-T because the VM is behind NAT) ----
 cat > /etc/ipsec.d/oci.conf <<EOF
 conn oracle-tunnel-1
