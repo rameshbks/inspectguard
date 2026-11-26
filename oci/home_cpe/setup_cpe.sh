@@ -13,7 +13,7 @@ read -rsp "Shared secret for tunnel 2 (Oracle IP $HEAD2): " S2; echo
 # Libreswan 5 refuses IKEv1 unless allowed globally; Oracle's Libreswan template is IKEv1.
 grep -q "ikev1-policy" /etc/ipsec.conf || sed -i '/^config setup/a\        ikev1-policy=accept' /etc/ipsec.conf
 
-# ---- IPSec (route-based VTI, Oracle's Libreswan template; IKEv1; NAT-T because the VM is behind NAT) ----
+# ---- IPSec (route-based VTI, Oracle's Libreswan template; IKEv2 with libreswan default proposals; NAT-T because the VM is behind NAT) ----
 cat > /etc/ipsec.d/oci.conf <<EOF
 conn oracle-tunnel-1
      left=$LOCAL_IP
@@ -26,9 +26,7 @@ conn oracle-tunnel-1
      mark=5/0xffffffff
      vti-interface=vti1
      vti-routing=no
-     keyexchange=ikev1
-     ike=aes_cbc256-sha2_384;modp1536
-     phase2alg=aes_gcm256;modp1536
+     keyexchange=ikev2
      encapsulation=yes
      ikelifetime=28800s
      salifetime=3600s
@@ -44,9 +42,7 @@ conn oracle-tunnel-2
      mark=6/0xffffffff
      vti-interface=vti2
      vti-routing=no
-     keyexchange=ikev1
-     ike=aes_cbc256-sha2_384;modp1536
-     phase2alg=aes_gcm256;modp1536
+     keyexchange=ikev2
      encapsulation=yes
      ikelifetime=28800s
      salifetime=3600s
