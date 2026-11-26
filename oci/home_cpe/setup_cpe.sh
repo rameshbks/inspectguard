@@ -2,7 +2,7 @@
 # One-time setup of the on-prem site (VirtualBox Ubuntu VM behind home NAT) for the Oracle IPSec connection.
 #   sudo bash setup_cpe.sh
 # Asks for the two tunnel shared secrets (Oracle console: IPSec connection > Tunnels > tunnel > Shared secret).
-set -euo pipefail
+set -uo pipefail   # no -e: a tunnel that is still down must not stop the rest of the setup
 PUBLIC_IP=203.0.113.10                         # home router public IPv4 (the CPE object in Oracle)
 LOCAL_IP=$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
 HEAD1=198.51.100.11                           # Oracle VPN IP, tunnel ...-1
