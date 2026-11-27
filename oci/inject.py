@@ -75,8 +75,14 @@ def _update(k, rules):
     raise RuntimeError(f"route table {k} could not be updated after 5 attempts")
 
 
-def apply(name):
-    for k, rules in SCEN[name]().items():
+def apply(name, prev=None):
+    """Switch to state `name`. With `prev`, only the route tables that differ from state `prev` are updated
+    (fewer API calls, so the change lands closer to the planned time); otherwise all four are rewritten."""
+    want = SCEN[name]()
+    old = SCEN[prev]() if prev else {}
+    for k, rules in want.items():
+        if prev and old.get(k) == rules:
+            continue
         _update(k, rules)
     return time.time()
 

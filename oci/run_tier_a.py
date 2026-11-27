@@ -162,14 +162,14 @@ def one_run(a, scenario, seed):
         print(f"[{time.strftime('%H:%M:%S')}] traffic running; injection at {time.strftime('%H:%M:%S', time.localtime(inj))} "
               f"for {length / 60:.1f} min")
         time.sleep(max(0, inj - time.time()))
-        t_on = inject.apply(scenario)
+        t_on = inject.apply(scenario, prev="healthy")
         if t_on - inj > 120:  # a late injection breaks the planned timing; drop the run rather than keep a bad label
             inject.apply("healthy")
             raise RuntimeError(f"{scenario} applied {(t_on - inj) / 60:.0f} min late; run discarded")
         meta["events"].append({"t": t_on, "event": "apply"})
         print(f"[{time.strftime('%H:%M:%S')}] {scenario} applied")
         time.sleep(max(0, inj + length - time.time()))
-        t_off = inject.apply("healthy")
+        t_off = inject.apply("healthy", prev=scenario)
         meta["events"].append({"t": t_off, "event": "revert"})
         print(f"[{time.strftime('%H:%M:%S')}] reverted to healthy")
         spans = [(t_on, t_on + burst), (t_off, t_off + burst)] if burst else [(t_on, t_off)]
