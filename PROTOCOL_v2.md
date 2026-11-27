@@ -73,6 +73,13 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - N4 policy denies are counted as inspected via the firewall's deny log; bursts and idle periods should not alert.
 
 ## 7. Deviations from the original plan (PASS_CRITERIA.md) and from this protocol
+- 2026-11-27, protocol v2.1, before any held-out run was analysed: the development stress test (on the 42 v1 runs) showed two
+  weaknesses of the v2 rule. (a) With combined flow-log and firewall-log loss, sampling noise alone pushed corrected coverage
+  below the fixed 0.95 threshold, giving 12 false alarms per hour. (b) Lost reply events made sessions look half-open, giving
+  32-60 false alarms per hour. Amended rule (`causal.rule_v21`): waypoint alerts when the 99% one-sided Wilson upper bound of
+  corrected coverage is below 0.95; reply-bypass and share-shift evidence each need corroboration by pair drops (D > 20).
+  Alerts in degraded windows are reported as "telemetry degraded", not as detections or false alarms. v2 and v2.1 are both
+  reported.
 - 2026-11-27: setup-validation run S6p50 seed 99 (20 min) is excluded from all results. It exposed an analysis bug (a pair with an all-zero per-pair drop counter fell back to the appliance-wide counter), fixed before any held-out run. Also before any held-out run: conntrackd set to `Systemd on`.
 - 2026-11-27 (before any held-out run): Sec. 3 refined to separate state loss from synchronized failover and to require at
   least 3 violating connections per episode; firewall captures extended to port-5432 PSH segments.

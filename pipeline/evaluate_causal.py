@@ -108,6 +108,7 @@ def main():
         df["abl:" + name] = causal.rule(df, **kw)
     df["way"], df["cont"] = causal.properties(df)
     df["V2way"], df["V2cont"], df["V2"] = causal.rule_v2(df)
+    df["V21way"], df["V21cont"], df["V21"] = causal.rule_v21(df)
 
     # ---- trained models (leave-one-seed-out and leave-one-scenario-out)
     for split, key in (("seed", "seed"), ("loso", "scenario")):
@@ -129,7 +130,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     df.to_csv(f"{a.out}/windows.csv", index=False)
     scen = sorted(s for s in df.scenario.unique() if s != "B0" and not s.startswith("N"))
-    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h", "V2"]
+    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h", "V2", "V21"]
     benign = sorted(s for s in df.scenario.unique() if s == "B0" or s.startswith("N"))
     rep = ["# Causal evaluation\n", f"Runs: {df.run.nunique()} ({df.groupby('scenario').run.nunique().to_dict()}); "
            f"lateness {causal.LATENESS:.0f} s; match window {causal.MATCH_TOL:.0f} s; windows {len(df)}, "

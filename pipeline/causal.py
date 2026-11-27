@@ -288,6 +288,29 @@ def rule_v2(df):
     return way.values.astype(int), cont.values.astype(int), (way | cont).values.astype(int)
 
 
+Z_ONE_SIDED = 2.326   # 99% one-sided
+
+
+def wilson_upper(p, n, z=Z_ONE_SIDED):
+    p, n = np.asarray(p, float), np.asarray(n, float)
+    n = np.maximum(n, 1)
+    c = p + z * z / (2 * n)
+    r = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return np.minimum(1.0, (c + r) / (1 + z * z / n))
+
+
+def rule_v21(df):
+    """Protocol v2.1 (amended 2026-11-27 after the development stress test, before any held-out run was analysed).
+    waypoint:   the 99% one-sided upper confidence bound of corrected coverage is below 0.95 (sample-size aware)
+    continuity: pair drops > 100, OR (reply-bypass > 0.2 AND drops > 20), OR (share shift > 0.3 AND drops > 20)
+    A real return-path bypass through a stateful firewall always produces invalid-state drops, so reply-bypass evidence
+    alone (which lost reply events can fake) is not enough."""
+    drops = df["invalid_drops_pair"] if "invalid_drops_pair" in df else df.invalid_drops
+    way = (~df.no_evidence) & (wilson_upper(df.coverage_adj, df.n_new) < 0.95)
+    cont = (drops > 100) | ((df.halfopen_bypass_frac > 0.2) & (drops > 20)) | ((df.share_shift > 0.3) & (drops > 20))
+    return way.values.astype(int), cont.values.astype(int), (way | cont).values.astype(int)
+
+
 def properties(df):
     """Per-window verdict on the two properties: waypoint (coverage) and continuity (state signals)."""
     way = (df.coverage_adj < 0.95).values
