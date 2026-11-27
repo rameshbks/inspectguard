@@ -74,6 +74,13 @@ def b4_multi_rule(df):
             (df.share_shift > 0.3)).astype(int).values
 
 
+def b4_hardened(df):
+    """B4 after the stress test (reported separately from the pre-registered B4): coverage is corrected for
+    firewall-log completeness, so lost log lines are not read as uninspected traffic."""
+    return ((df.coverage_adj < 0.95) | (df.fw_halfopen_frac > 0.2) | (df.invalid_drops > 100) |
+            (df.share_shift > 0.3)).astype(int).values
+
+
 def iforest(train, test, cols, q=0.99, seed=0):
     m = IsolationForest(n_estimators=200, random_state=seed).fit(train[cols])
     s_tr, s_te = -m.score_samples(train[cols]), -m.score_samples(test[cols])
@@ -134,6 +141,7 @@ def run_models(train, test, df_all, runs_dir):
     preds["B1_static_check"] = (b1_static(test, runs_dir), None)
     preds["B2_log_gap_rule"] = (b2_rule(test), None)
     preds["B4_multi_signal_rule"] = (b4_multi_rule(test), None)
+    preds["B4h_hardened_rule"] = (b4_hardened(test), None)
     benign_tr = train[train.label == 0]
     preds["B3_volume_iforest"] = iforest(benign_tr, test, VOLUME)
     preds["M1_iforest_full"] = iforest(benign_tr, test, FEATURES)

@@ -20,9 +20,12 @@ INTENT_PATH = os.environ.get("INSPECTGUARD_INTENT", os.path.join(ROOT, "policy",
 INTENT = json.load(open(INTENT_PATH))
 ZONES = {z: [ipaddress.ip_network(c) for c in cs] for z, cs in INTENT["zones"].items()}
 PAIR_NAME = {tuple(v): k for k, v in INTENT["pairs"].items()}
-FEATURES = ["n_new", "coverage", "unmatched", "unmatched_bytes_log", "noreply_frac", "fw_halfopen_frac",
+FEATURES = ["n_new", "coverage", "coverage_adj", "fw_log_completeness", "unmatched", "unmatched_bytes_log", "noreply_frac", "fw_halfopen_frac",
             "nva2_share", "share_shift", "invalid_drops", "route_events", "coverage_delta"]
-MATCH_TOL = 2.0  # seconds allowed between a flow's start at the spoke and at the firewall
+MATCH_TOL = float(os.environ.get("INSPECTGUARD_MATCH_TOL", "30"))
+# seconds allowed between a flow's start in the flow log and at the firewall. Was 2 s; Oracle flow-log times are
+# whole seconds and the firewall clock may drift, and the stress test showed 1 s of skew broke a 2 s window.
+# A 5-tuple with an ephemeral client port does not repeat within 30 s, so the wider window does not mis-match.
 
 
 def zone(ip):
@@ -126,6 +129,11 @@ def build(run_dir, window=10.0, gated=True):
     routes = event_times(f"{run_dir}/routes_*.log")
     t0, t1 = meta["t_start"], meta["t_start"] + meta["duration"]
     edges = np.arange(t0, t1 - window + 1e-9, window)
+    # Firewall log completeness per window: sessions written to the firewall logs vs the firewall's own counter of
+    # new forwarded connections (an independent source). Lost log lines lower it; a bypass lowers both equally.
+    fwd_new = sorted(f.t_new for fl_ in fw.values() for f in fl_ if zone(f.key[0]) != "fw" and zone(f.key[1]) != "fw")
+    def allowed(c):
+        return sum(c.get(k, {}).get("allowed_new", 0) for k in ("nva1", "nva2"))
     rows = []
     for pair in sorted(inspect):
         fl = [f for f in spoke if pair_of(f.key) == pair and f.key[4] == "tcp" and t0 <= f.t_new < t1]
@@ -150,13 +158,17 @@ def build(run_dir, window=10.0, gated=True):
                 return sum(c.get(k, {}).get("invalid_drop", 0) for k in ("nva1", "nva2"))
             drops = (inv(c_in[-1]) - inv(c_prev[-1])) if c_in and c_prev else 0
             rev = sum(1 for t in routes if w0 <= t < w1)
+            ctr = (allowed(c_in[-1]) - allowed(c_prev[-1])) if c_in and c_prev else 0
+            logged = bisect_left(fwd_new, w1) - bisect_left(fwd_new, w0)
+            completeness = min(1.0, logged / ctr) if ctr > 0 else 1.0
             prev = hist[-10:]
             share = on_nva2 / matched if matched else (last_share or 0.0)
             shift = abs(share - last_share) if last_share is not None else 0.0
             last_share = share
             rows.append(dict(
                 run=meta["run_id"], scenario=meta["scenario"], seed=meta["seed"], pair=pair, t=w0,
-                n_new=n, coverage=cov, unmatched=n - matched, unmatched_bytes_log=np.log1p(unmatched_bytes),
+                n_new=n, coverage=cov, fw_log_completeness=completeness,
+                coverage_adj=min(1.0, cov / completeness) if completeness > 0 else cov, unmatched=n - matched, unmatched_bytes_log=np.log1p(unmatched_bytes),
                 noreply_frac=(sum(1 for f in cur if not f.replied) / n) if n else 0.0,
                 fw_halfopen_frac=halfopen / matched if matched else 0.0,
                 nva2_share=share, share_shift=shift,
