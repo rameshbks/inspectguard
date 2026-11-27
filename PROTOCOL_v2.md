@@ -73,6 +73,7 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - N4 policy denies are counted as inspected via the firewall's deny log; bursts and idle periods should not alert.
 
 ## 7. Deviations from the original plan (PASS_CRITERIA.md) and from this protocol
+- 2026-11-27: setup-validation run S6p50 seed 99 (20 min) is excluded from all results. It exposed an analysis bug (a pair with an all-zero per-pair drop counter fell back to the appliance-wide counter), fixed before any held-out run. Also before any held-out run: conntrackd set to `Systemd on`.
 - 2026-11-27 (before any held-out run): Sec. 3 refined to separate state loss from synchronized failover and to require at
   least 3 violating connections per episode; firewall captures extended to port-5432 PSH segments.
 - 2026-11-27: The original plan called for 180 emulated-lab runs and 60 cloud runs; 42 cloud runs were completed. The lab runs
