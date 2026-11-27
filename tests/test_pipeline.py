@@ -43,8 +43,8 @@ def test_fold_half_open_session():
 
 def test_match_within_tolerance_only():
     (spoke,) = flows_from_events([NEW])
-    near = flows_from_events([NEW.replace("[100.000000]", "[101.900000]")])
-    far = flows_from_events([NEW.replace("[100.000000]", "[103.000000]")])
+    near = flows_from_events([NEW.replace("[100.000000]", f"[{100 + F.MATCH_TOL - 0.1:.6f}]")])
+    far = flows_from_events([NEW.replace("[100.000000]", f"[{100 + F.MATCH_TOL + 1:.6f}]")])
     assert F.find_match(F.match_index({"nva1": near}), spoke) is not None
     assert F.find_match(F.match_index({"nva1": far}), spoke) is None
 
