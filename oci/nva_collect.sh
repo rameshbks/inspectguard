@@ -6,7 +6,10 @@ set -u
 U=${SUDO_USER:-$USER}; OUT=$(getent passwd "$U" | cut -d: -f6)/runs/$1; mkdir -p "$OUT"; chown "$U" "$OUT" "$(dirname "$OUT")"; H=$(hostname)
 conntrack -E -e NEW,UPDATE,DESTROY -o timestamp,extended,id > "$OUT/fw_$H.log" 2>/dev/null &
 CT=$!
-trap 'kill $CT; chown -R "$U" "$OUT"; exit 0' INT TERM
+# policy denies (N4) are logged by nftables to the kernel log; keep them so denied sessions count as inspected
+journalctl -k -f -n 0 -o short-unix 2>/dev/null | grep --line-buffered 'IG-DENY' > "$OUT/deny_$H.log" &
+DJ=$!
+trap 'kill $CT $DJ 2>/dev/null; pkill -P $$ journalctl 2>/dev/null; chown -R "$U" "$OUT"; exit 0' INT TERM
 while true; do
   python3 - "$H" >> "$OUT/counters_$H.jsonl" <<'EOF'
 import json, subprocess, sys, time

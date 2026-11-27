@@ -65,7 +65,7 @@ def episodes(df, runs_dir):
     """One row per violation episode: run, scenario, pair, onset, end."""
     out = []
     for run in df.run.unique():
-        meta = causal.load_meta(os.path.join(runs_dir, run))
+        meta = causal.load_meta_v2(os.path.join(runs_dir, run))
         for v in meta["violations"]:
             out.append(dict(run=run, scenario=meta["scenario"], pair=v["pair"], onset=v["start"], end=v["end"]))
     return pd.DataFrame(out)
@@ -107,13 +107,14 @@ def main():
     for name, kw in ABLATIONS.items():
         df["abl:" + name] = causal.rule(df, **kw)
     df["way"], df["cont"] = causal.properties(df)
+    df["V2way"], df["V2cont"], df["V2"] = causal.rule_v2(df)
 
     # ---- trained models (leave-one-seed-out and leave-one-scenario-out)
     for split, key in (("seed", "seed"), ("loso", "scenario")):
         for c in ("B3", "M2", "M2_nodrops"):
             df[f"{c}_{split}"] = 0
         for v in df[key].unique():
-            if split == "loso" and v == "B0":
+            if split == "loso" and (v == "B0" or str(v).startswith("N")):
                 continue
             te = df[key] == v
             tr = ~te & (df.y >= 0)
@@ -127,8 +128,9 @@ def main():
 
     os.makedirs(a.out, exist_ok=True)
     df.to_csv(f"{a.out}/windows.csv", index=False)
-    scen = sorted(s for s in df.scenario.unique() if s != "B0")
-    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h"]
+    scen = sorted(s for s in df.scenario.unique() if s != "B0" and not s.startswith("N"))
+    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h", "V2"]
+    benign = sorted(s for s in df.scenario.unique() if s == "B0" or s.startswith("N"))
     rep = ["# Causal evaluation\n", f"Runs: {df.run.nunique()} ({df.groupby('scenario').run.nunique().to_dict()}); "
            f"lateness {causal.LATENESS:.0f} s; match window {causal.MATCH_TOL:.0f} s; windows {len(df)}, "
            f"guard-band excluded {(df.y < 0).sum()}\n"]
@@ -143,10 +145,10 @@ def main():
             lo, hi = boot_f1(df, d, s, B=2000)
             r[s] = f"{f:.2f} [{lo:.2f}, {hi:.2f}]"
             r[s + "_ng"] = round(prf(g.y_noguard.values, g[d].values)[2], 2)
-        b0 = df[df.scenario == "B0"]
-        k = int(b0[d].sum()); h = len(b0) * a.window / 3600
-        r["FA/h"] = round(k / h, 2) if h else np.nan
-        r["FA/h 95% CI"] = "[%.2f, %.2f]" % poisson_ci(k, h) if h else ""
+        for bs in benign:
+            b0 = df[df.scenario == bs]
+            k = int(b0[d].sum()); h = len(b0) * a.window / 3600
+            r[f"FA/h {bs}"] = f"{k / h:.2f} [{poisson_ci(k, h)[0]:.2f}, {poisson_ci(k, h)[1]:.2f}]" if h else ""
         rows.append(r)
     W = pd.DataFrame(rows)
     rep.append("## Window F1 [bootstrap 95% CI over runs]; *_ng = without guard band (any-overlap labels)\n\n" + W.to_markdown(index=False) + "\n")
@@ -183,7 +185,7 @@ def main():
     # significance
     rows = []
     pr = []
-    for (run, s), g in df[df.scenario != "B0"].groupby(["run", "scenario"]):
+    for (run, s), g in df[df.scenario.isin(scen)].groupby(["run", "scenario"]):
         pr.append({"run": run, **{d: prf(g.y.values, g[d].values)[2] for d in dets}})
     P = pd.DataFrame(pr)
     for b in ("B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed"):

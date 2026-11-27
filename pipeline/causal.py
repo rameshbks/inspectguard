@@ -134,6 +134,44 @@ class Matcher:
         return best
 
 
+def deny_sessions(run_dir):
+    """Policy denies logged by nftables (IG-DENY): the firewall saw and judged these sessions, so they count as
+    inspected. Retransmitted SYNs of one attempt (same 5-tuple within 5 s) are one session."""
+    out, last = [], {}
+    kv = re.compile(r"(SRC|DST|SPT|DPT|PROTO)=(\S+)")
+    for n in ("nva1", "nva2"):
+        p = os.path.join(run_dir, f"deny_{n}.log")
+        if not os.path.exists(p):
+            continue
+        for line in open(p, errors="replace"):
+            try:
+                t = float(line.split()[0])
+            except (ValueError, IndexError):
+                continue
+            d = dict(kv.findall(line))
+            if d.get("PROTO") != "TCP" or "SPT" not in d:
+                continue
+            key = (d["SRC"], d["DST"], int(d["SPT"]), int(d["DPT"]), "tcp")
+            if key in last and t - last[key] < 5:
+                continue
+            last[key] = t
+            out.append(dict(key=key, fw="deny", t_new=t, t_reply=t, closed=True, pre_existing=False))
+    return out
+
+
+def load_meta_v2(run_dir):
+    """meta.json with violations from packet-level ground truth (gt_episodes.json) when present (protocol v2);
+    otherwise the audit-log ground truth of v1."""
+    gt = os.path.join(run_dir, "gt_episodes.json")
+    if not os.path.exists(gt):
+        return load_meta(run_dir)
+    meta = json.load(open(os.path.join(run_dir, "meta.json")))
+    meta["violations"] = [dict(pair=e["pair"], start=e["start"], end=e["end"] + 1.0, kind=e["property"])
+                          for e in json.load(open(gt))["episodes"]]
+    meta["ground_truth"] = "packet"
+    return meta
+
+
 # ---------------------------------------------------------------- counters
 def counter_series(run_dir):
     rows = [json.loads(l) for l in open(os.path.join(run_dir, "counters.jsonl"))]
@@ -141,7 +179,7 @@ def counter_series(run_dir):
 
     def get(field):
         return np.array([sum(r.get(n, {}).get(field, 0) for n in ("nva1", "nva2")) for r in rows])
-    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_insert")}
+    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem")}
 
 
 def delta(t, v, a, b, now):
@@ -156,17 +194,19 @@ def delta(t, v, a, b, now):
 
 # ---------------------------------------------------------------- build
 def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None):
-    meta = load_meta(run_dir)
+    meta = load_meta_v2(run_dir)
     flows = flow_sessions(run_dir, spoke_cidr)
     fw = []
     for n in ("nva1", "nva2"):
         fw += fw_sessions(os.path.join(run_dir, f"fw_{n}.log"), n)
     if drop_fn:
         flows, fw = drop_fn(flows, fw)
+    fw += deny_sessions(run_dir)
     matcher = Matcher(fw)
-    fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
+    fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and s["fw"] != "deny"
+                     and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
     ct, cv = counter_series(run_dir)
-    use_insert = cv["conn_insert"].any()
+    use_unique = cv["conn_new"].any()          # protocol v2: unique new connections; v1 runs: NEW-state packets
     inspect = must_inspect_pairs()
     t0, t1 = meta["t_start"], meta["t_start"] + meta["duration"]
     edges = np.arange(t0, t1 - window + 1e-9, window)
@@ -196,7 +236,9 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             n = len(cur)
             cov = matched / n if n else None
             drops = delta(ct, cv["invalid_drop"], w0, w1, T)
-            ctr = delta(ct, cv["conn_insert" if use_insert else "allowed_new"], w0, w1, T)
+            pc = "inv_" + pair.replace(">", "_")
+            drops_pair = delta(ct, cv[pc], w0, w1, T) if (pc in cv and cv[pc].any()) else drops
+            ctr = delta(ct, cv["conn_new" if use_unique else "allowed_new"], w0, w1, T)
             logged = bisect_left(fwd_new, w1) - bisect_left(fwd_new, w0)
             kappa = min(1.0, logged / ctr) if ctr else None
             share = on2 / matched if matched else last_share
@@ -212,7 +254,8 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 fw_halfopen_frac=halfopen / matched if matched else 0.0,
                 halfopen_bypass_frac=halfopen_byp / matched if matched else 0.0,
                 nva2_share=share if share is not None else 0.0, share_shift=shift,
-                invalid_drops=0 if drops is None else drops, degraded=degraded,
+                invalid_drops=0 if drops is None else drops,
+                invalid_drops_pair=0 if drops_pair is None else drops_pair, degraded=degraded,
                 label=label(meta, pair, w0, w1)))
     return pd.DataFrame(rows), meta
 

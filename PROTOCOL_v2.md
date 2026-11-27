@@ -31,17 +31,20 @@ The v1 rule (B4) and the coverage-only rule are reported alongside it, unchanged
 
 ## 3. Ground truth (independent of detector inputs)
 Packet captures that the detector never reads:
-- **Firewalls:** SYN, SYN-ACK and RST headers on NVA1 and NVA2 (`tcpdump`, separate from conntrack). These show which appliance
-  forwarded each direction of each connection.
-- **Endpoints:** SYN headers with IP TTL on the db VM and the on-prem VM. Each forwarding appliance decrements TTL by one, so a
-  SYN that bypassed the firewall arrives with TTL one higher than the healthy reference.
+- **Firewalls:** SYN, SYN-ACK and RST headers, plus PSH segments on port 5432, captured on NVA1 and NVA2 with `tcpdump`
+  (separate from conntrack) in both directions. These show which appliance received each packet and whether it forwarded it.
+- **Endpoints:** SYN and SYN-ACK headers with IP TTL on the app, db and on-prem VMs. Each forwarding appliance decrements TTL
+  by one; this is reported as a cross-check.
 
-Per connection, the path is (forward appliance or none, return appliance or none). A connection **violates waypoint** if either
-direction has no appliance. It **violates continuity** if the two directions use different appliances, or if a session that
-started on one appliance continues on another.
+A connection **violates waypoint** if its SYN or SYN-ACK reaches the endpoint without any appliance having seen it.
 
-An **episode** is a maximal interval in which at least one violating connection starts in every 60-s window, merged across gaps
-of at most 60 s. Onset is the first violating connection. The OCI audit log is kept as a secondary, control-plane reference only.
+A connection **violates continuity** if an appliance receives a packet of it but never forwards it. This covers the SYN-ACK of a
+connection whose SYN went through the other appliance, and a mid-session segment of a session that started on the other
+appliance. A session that moves to an appliance that keeps forwarding it (synchronized failover) violates neither property.
+
+An **episode** is a maximal interval of violating connections, merging gaps of at most 60 s, with at least 3 violating
+connections so that stray retransmissions do not create episodes. Onset is the first violating connection. The OCI audit log is
+kept as a secondary, control-plane reference only.
 
 ## 4. Held-out runs (OCI, same topology; 30 min each unless noted)
 | Batch | Scenario | Runs |
@@ -70,6 +73,8 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - N4 policy denies are counted as inspected via the firewall's deny log; bursts and idle periods should not alert.
 
 ## 7. Deviations from the original plan (PASS_CRITERIA.md) and from this protocol
+- 2026-11-27 (before any held-out run): Sec. 3 refined to separate state loss from synchronized failover and to require at
+  least 3 violating connections per episode; firewall captures extended to port-5432 PSH segments.
 - 2026-11-27: The original plan called for 180 emulated-lab runs and 60 cloud runs; 42 cloud runs were completed. The lab runs
   served only for development.
 - 2026-11-27: The original expectation that ML would beat the rule in at least four of five scenarios was not met. The rule

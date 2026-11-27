@@ -36,13 +36,40 @@ def run(cmd, check=True, timeout=600, **kw):
     return r
 
 
+def _split(host):
+    """'user@ip' or 'user@ip:port' -> (target, port or None)."""
+    if host.count(":") == 1:
+        h, p = host.split(":")
+        return h, p
+    return host, None
+
+
 def ssh(key, host, command, check=True):
-    return run(["ssh", "-n", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15", host, command],
-               check, timeout=60)
+    h, port = _split(host)
+    return run(["ssh", "-n", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15"]
+               + (["-p", port] if port else []) + [h, command], check, timeout=60)
 
 
 def scp_from(key, host, remote, local):
-    return run(["scp", "-i", key, "-o", "StrictHostKeyChecking=accept-new", f"{host}:{remote}", local], check=False)
+    h, port = _split(host)
+    return run(["scp", "-i", key, "-o", "StrictHostKeyChecking=accept-new"] + (["-P", port] if port else [])
+               + [f"{h}:{remote}", local], check=False)
+
+
+def scp_to(key, host, local, remote):
+    h, port = _split(host)
+    return run(["scp", "-i", key, "-o", "StrictHostKeyChecking=accept-new"] + (["-P", port] if port else [])
+               + [local, f"{h}:{remote}"], check=False)
+
+
+def gt_hosts():
+    """(ssh target, role, local name) for the ground-truth captures that are configured in the env file."""
+    E = os.environ
+    hs = [(E["NVA1_SSH"], "fw", "nva1"), (E["NVA2_SSH"], "fw", "nva2"), (E["APP_SSH"], "endpoint", "app"),
+          (E["DB_SSH"], "endpoint", "db")]
+    if E.get("ONPREM_SSH"):
+        hs.append((E["ONPREM_SSH"], "endpoint", "onprem"))
+    return hs
 
 
 def iso(t):
@@ -74,7 +101,12 @@ def fetch_flowlogs(t0, t1, out_path):
         if page:
             args += ["--page", page]
         resp = oci_json(args)
-        results += resp.get("data", {}).get("results", [])
+        for it in resp.get("data", {}).get("results", []):
+            lc = it.get("data", {}).get("logContent", {})
+            d = {k: lc.get("data", {}).get(k) for k in ("action", "bytesOut", "destinationAddress", "destinationPort",
+                 "endTime", "packets", "protocol", "sourceAddress", "sourcePort", "startTime", "status")}
+            results.append({"data": {"logContent": {"data": d, "oracle": {
+                "ingestedtime": lc.get("oracle", {}).get("ingestedtime")}}}})
         page = resp.get("opc-next-page")
         if not page:
             break
@@ -91,7 +123,10 @@ def fetch_audit(t0, t1, out_dir):
             name = (e.get("data") or {}).get("event-name") or e.get("event-type", "")
             if "RouteTable" in name and not name.startswith(("Get", "List")):   # changes only, not reads
                 t = e["event-time"].replace("Z", "+00:00")      # keep the UTC offset; Tier B lab times are local
-                f.write(f"[{t}] {name}\n")
+                d = e.get("data") or {}
+                rid = (d.get("resource-id") or "").split(".")[-1][-12:]
+                st = ((d.get("response") or {}).get("status")) or ""
+                f.write(f"[{t}] {name} resource=..{rid} status={st}\n")
 
 
 def merge_counters(out_dir):
@@ -112,8 +147,45 @@ def merge_counters(out_dir):
 def stop_all(key):
     E = os.environ
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
-        ssh(key, host, "sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'", check=False)
+        ssh(key, host, "sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'; sudo pkill -f 'journalctl -k -f'",
+            check=False)
     ssh(key, E["APP_SSH"], "pkill -f '[t]raffic.py'", check=False)
+    for host, _, _ in gt_hosts():
+        ssh(key, host, "sudo pkill -f '[g]t_capture.sh'; sudo pkill -f 'tcpdump -i any -nn -tt -v -l'", check=False)
+
+
+# ------------------------------------------------------------------ protocol-v2 scenario hooks
+def hook_on(key, scenario, rid):
+    E = os.environ
+    if scenario == "N1":   # synced failover: load the peer's synced sessions into nva2's kernel table, then switch
+        ssh(key, E["NVA2_SSH"], "sudo conntrackd -n; sleep 2; sudo conntrackd -c", check=False)
+    elif scenario == "N2":
+        ssh(key, E["DB_SSH"], "sudo systemctl stop ig-servers")
+    elif scenario == "N3":
+        ssh(key, E["ONPREM_SSH"], "sudo ipsec stop")
+    elif scenario == "N4":
+        ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/deny")
+
+
+def hook_mid(key, scenario, rid, frac):
+    """N4 runs three phases inside its window: denies, then a burst, then an idle period."""
+    E = os.environ
+    if scenario == "N4" and frac == 1:
+        ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/deny; touch ~/runs/{rid}/flags/spike")
+    elif scenario == "N4" and frac == 2:
+        ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/spike; touch ~/runs/{rid}/flags/idle")
+
+
+def hook_off(key, scenario, rid):
+    E = os.environ
+    if scenario == "N1":   # fail back the same way
+        ssh(key, E["NVA1_SSH"], "sudo conntrackd -n; sleep 2; sudo conntrackd -c", check=False)
+    elif scenario == "N2":
+        ssh(key, E["DB_SSH"], "sudo systemctl start ig-servers")
+    elif scenario == "N3":
+        ssh(key, E["ONPREM_SSH"], "sudo systemctl start ipsec; sleep 25; sudo systemctl restart onprem-lan", check=False)
+    elif scenario == "N4":
+        ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/deny ~/runs/{rid}/flags/spike ~/runs/{rid}/flags/idle")
 
 
 def one_run(a, scenario, seed):
@@ -121,6 +193,12 @@ def one_run(a, scenario, seed):
     import inject  # noqa: E402  (reads the environment loaded above)
     rng = random.Random(seed * 1000 + sum(map(ord, scenario)))
     rid = f"{scenario}_s{seed}_{int(time.time())}"
+    partial = 0.0
+    if scenario.startswith("S6p"):            # S6p05 / S6p10 / S6p25 / S6p50: partial bypass of that share of db sessions
+        partial = int(scenario[3:]) / 100.0
+        scenario_key = "S6"
+    else:
+        scenario_key = scenario
     out = os.path.join(ROOT, "runs_oci", rid)
     os.makedirs(out)
     E, key = os.environ, a.key
@@ -135,24 +213,35 @@ def one_run(a, scenario, seed):
         time.sleep(2)
         if ssh(key, host, "pgrep -fc '[c]onntrack -E'", check=False).stdout.strip() in ("", "0"):
             raise RuntimeError(f"firewall collector did not start on {host}")
+    if a.gt:
+        for host, role, name in gt_hosts():
+            ssh(key, host, f"nohup sudo bash ~/gt_capture.sh {rid} {role} < /dev/null > /dev/null 2>&1 &")
+        time.sleep(3)
+        for host, role, name in gt_hosts():
+            if ssh(key, host, "pgrep -fc 'tcpdump -i any'", check=False).stdout.strip() in ("", "0"):
+                raise RuntimeError(f"ground-truth capture did not start on {name}")
+        print(f"[{time.strftime('%H:%M:%S')}] ground-truth captures running on {len(gt_hosts())} hosts")
     dst = json.dumps({"db": "10.0.3.10", "db2": a.db2})
     print(f"[{time.strftime('%H:%M:%S')}] starting traffic on app")
     # ';' not '&&': with 'a && b &' bash backgrounds the whole list, whose output still holds the SSH session open
-    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags; IG_DST='{dst}' nohup python3 ~/traffic.py --seed {seed} "
+    alt = json.dumps({"src": E.get("ALT_SRC_IP", ""), "dst": E.get("ALT_DST_IP", "")}) if partial else "{}"
+    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags; IG_DST='{dst}' IG_ALT='{alt}' IG_PARTIAL={partial} "
+                           f"nohup python3 ~/traffic.py --seed {seed} "
                            f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} < /dev/null > /dev/null 2>&1 &")
     time.sleep(3)
     if ssh(key, E["APP_SSH"], "pgrep -fc '[t]raffic.py'", check=False).stdout.strip() in ("", "0"):
         raise RuntimeError("traffic generator did not start on app")
     t_start = time.time()
     meta = dict(run_id=rid, scenario=scenario, seed=seed, tier="A", duration=a.duration, t_start=t_start,
-                events=[], violations=[], kind="benign" if scenario == "B0" else inject.META[scenario][0])
+                events=[], violations=[], partial=partial, protocol="v2" if a.gt else "v1",
+                kind="benign" if scenario == "B0" else inject.META[scenario_key][0])
     if scenario == "B0":
         for _ in range(3):
             time.sleep(rng.uniform(200, 400))
             inject.apply("healthy")
             meta["events"].append({"t": time.time(), "event": "noop_route_update"})
     else:
-        kind, pairs, burst = inject.META[scenario]
+        kind, pairs, burst = inject.META[scenario_key]
         if not a.db2.startswith("192.168."):      # no VPN yet: only the app>db pair carries traffic
             if "app>db" not in pairs:
                 raise RuntimeError(f"{scenario} needs the on-prem VPN (use --db2 192.168.50.10 once it is up)")
@@ -162,14 +251,19 @@ def one_run(a, scenario, seed):
         print(f"[{time.strftime('%H:%M:%S')}] traffic running; injection at {time.strftime('%H:%M:%S', time.localtime(inj))} "
               f"for {length / 60:.1f} min")
         time.sleep(max(0, inj - time.time()))
-        t_on = inject.apply(scenario, prev="healthy")
+        hook_on(key, scenario_key, rid)
+        t_on = inject.apply(scenario_key, prev="healthy")
         if t_on - inj > 120:  # a late injection breaks the planned timing; drop the run rather than keep a bad label
             inject.apply("healthy")
             raise RuntimeError(f"{scenario} applied {(t_on - inj) / 60:.0f} min late; run discarded")
         meta["events"].append({"t": t_on, "event": "apply"})
         print(f"[{time.strftime('%H:%M:%S')}] {scenario} applied")
+        for k in (1, 2):
+            time.sleep(max(0, inj + k * length / 3 - time.time()))
+            hook_mid(key, scenario_key, rid, k)
         time.sleep(max(0, inj + length - time.time()))
-        t_off = inject.apply("healthy", prev=scenario)
+        t_off = inject.apply("healthy", prev=scenario_key)
+        hook_off(key, scenario_key, rid)
         meta["events"].append({"t": t_off, "event": "revert"})
         print(f"[{time.strftime('%H:%M:%S')}] reverted to healthy")
         spans = [(t_on, t_on + burst), (t_off, t_off + burst)] if burst else [(t_on, t_off)]
@@ -183,7 +277,12 @@ def one_run(a, scenario, seed):
                        f"[ -d /root/runs/{rid} ] && sudo cp -r /root/runs/{rid} ~/runs/ && sudo chown -R $(id -un) ~/runs/{rid}", check=False)
         scp_from(key, host, f"runs/{rid}/fw_*.log", os.path.join(out, f"fw_nva{n}.log"))
         scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
+        scp_from(key, host, f"runs/{rid}/deny_*.log", os.path.join(out, f"deny_nva{n}.log"))
     scp_from(key, E["APP_SSH"], f"runs/{rid}/client.jsonl", os.path.join(out, "client.jsonl"))
+    if a.gt:
+        for host, role, name in gt_hosts():
+            ssh(key, host, f"sudo chown -R $(id -un) ~/runs/{rid} 2>/dev/null", check=False)
+            scp_from(key, host, f"runs/{rid}/gt_*.log", os.path.join(out, f"gt_{name}.log"))
     merge_counters(out)
     print(f"[{time.strftime('%H:%M:%S')}] waiting 5 min for flow logs to arrive")
     time.sleep(300)
@@ -206,6 +305,7 @@ def main():
     ap.add_argument("--duration", type=float, default=1800)
     ap.add_argument("--warmup", type=float, default=420)
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
+    ap.add_argument("--gt", action="store_true", help="protocol v2: run ground-truth packet captures on all hosts")
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
     a = ap.parse_args()
     load_env(a.env)
@@ -234,6 +334,12 @@ def main():
                 sys.path.insert(0, HERE); import inject; inject.apply("healthy")
             except Exception:
                 pass
+            for sc in ("N2", "N3"):          # make sure a failed benign-event run leaves the services running
+                try:
+                    if sc == "N2" or os.environ.get("ONPREM_SSH"):
+                        hook_off(a.key, sc, "none")
+                except Exception:
+                    pass
 
 
 if __name__ == "__main__":

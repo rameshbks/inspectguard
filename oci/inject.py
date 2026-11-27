@@ -18,6 +18,9 @@ NVA1, NVA2, DRG, IGW = E.get("NVA1_PRIVIP_OCID"), E.get("NVA2_PRIVIP_OCID"), E.g
 APP, DB, ONPREM, ONPREM_SPEC = E.get("APP_CIDR"), E.get("DB_CIDR"), E.get("ONPREM_CIDR"), E.get("ONPREM_SPECIFIC")
 RT = {"app": E.get("RT_APP_OCID"), "db": E.get("RT_DB_OCID"), "ingress": E.get("RT_INGRESS_OCID"), "fw": E.get("RT_FW_OCID")}
 PAIRS = ["app>db", "app>onprem"]
+# partial bypass (S6): one extra app source IP and one extra db IP whose sessions are routed around the firewall
+ALT_SRC, ALT_DST = E.get("ALT_SRC_IP"), E.get("ALT_DST_IP")
+ALT_SRC_OCID, ALT_DST_OCID = E.get("ALT_SRC_PRIVIP_OCID"), E.get("ALT_DST_PRIVIP_OCID")
 
 
 def rule(dst, target):
@@ -52,9 +55,20 @@ SCEN = {
     "S4": lambda: state(app=[rule(ONPREM, DRG)], db=[], ingress=[]),
     # S5 coverage gap: the db subnet is not covered by any firewall rule (new subnet, rule never added)
     "S5": lambda: state(app=[rule(ONPREM, NVA1)], db=[]),
+    # S6 partial bypass: sessions between ALT_SRC and ALT_DST (a fraction set by the traffic generator) are routed
+    # directly in both directions by /32 rules, all other app<->db sessions still traverse nva1
+    "S6": lambda: state(app=[rule(DB, NVA1), rule(ONPREM, NVA1), rule(f"{ALT_DST}/32", ALT_DST_OCID)],
+                        db=[rule(APP, NVA1), rule(f"{ALT_SRC}/32", ALT_SRC_OCID)]),
+    # N1 benign: failover to nva2 WITH conntrackd state sync (the runner commits the synced state before switching)
+    "N1": lambda: state(nva_fwd=NVA2, nva_ret=NVA2),
+    # N2-N4 benign operational events: routes stay healthy, the runner acts on hosts or traffic
+    "N2": lambda: state(), "N3": lambda: state(), "N4": lambda: state(),
 }
 META = {"S1": ("route_precedence", ["app>onprem"], 0), "S2": ("asymmetric_return", PAIRS, 0),
-        "S3": ("ha_state_loss", PAIRS, 60), "S4": ("route_tamper", PAIRS, 0), "S5": ("coverage_gap", ["app>db"], 0)}
+        "S3": ("ha_state_loss", PAIRS, 60), "S4": ("route_tamper", PAIRS, 0), "S5": ("coverage_gap", ["app>db"], 0),
+        "S6": ("partial_bypass", ["app>db"], 0),
+        "N1": ("benign_synced_failover", [], 0), "N2": ("benign_app_outage", [], 0),
+        "N3": ("benign_vpn_outage", [], 0), "N4": ("benign_deny_burst_idle", [], 0)}
 
 
 def _update(k, rules):

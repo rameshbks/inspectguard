@@ -38,9 +38,9 @@ def b1_static(df, runs_dir, period=60.0):
     for run, g in df.groupby("run"):
         fpath = os.path.join(runs_dir, run, "fib.jsonl")
         if not os.path.exists(fpath):
-            meta = load_meta(os.path.join(runs_dir, run))
+            meta = json.load(open(os.path.join(runs_dir, run, "meta.json")))
             ev = [e["t"] for e in meta["events"] if e["event"] in ("apply", "revert")]
-            if meta["scenario"] not in ("S1", "S4", "S5") or len(ev) < 2:
+            if not meta["scenario"].startswith(("S1", "S4", "S5", "S6")) or len(ev) < 2:
                 continue
             polls = np.arange(meta["t_start"], meta["t_start"] + meta["duration"], 300.0)
             for i, row in g.iterrows():
