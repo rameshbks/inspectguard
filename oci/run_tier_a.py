@@ -204,6 +204,9 @@ def one_run(a, scenario, seed):
     E, key = os.environ, a.key
     print(f"[{time.strftime('%H:%M:%S')}] run {rid}: setting healthy routes")
     stop_all(key)
+    if E.get("ALT_SRC_IP") and E.get("ALT_DST_IP"):   # secondary IPs for S6 do not survive a VM reboot: re-apply
+        for host, ip in ((E["APP_SSH"], E["ALT_SRC_IP"]), (E["DB_SSH"], E["ALT_DST_IP"])):
+            ssh(key, host, f"sudo ip addr replace {ip}/24 dev $(ip route show default | cut -d' ' -f5)", check=False)
     inject.apply("healthy")
     print(f"[{time.strftime('%H:%M:%S')}] healthy routes set")
     time.sleep(20)
