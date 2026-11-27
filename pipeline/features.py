@@ -138,7 +138,7 @@ def build(run_dir, window=10.0, gated=True):
                 m = find_match(idx, f)
                 if m:
                     matched += 1
-                    halfopen += 0 if m[2].assured else 1
+                    halfopen += 0 if m[2].replied else 1   # firewall saw no reply at all (a refused connection still replies)
                     on_nva2 += m[1] == "nva2"
                 else:
                     unmatched_bytes += f.bytes_orig + f.bytes_reply
