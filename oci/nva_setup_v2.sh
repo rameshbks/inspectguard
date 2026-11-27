@@ -65,7 +65,7 @@ Sync {
   }
 }
 General {
-  Systemd off
+  Systemd on
   HashSize 32768
   HashLimit 131072
   LogFile on
