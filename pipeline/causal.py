@@ -179,7 +179,9 @@ def counter_series(run_dir):
 
     def get(field):
         return np.array([sum(r.get(n, {}).get(field, 0) for n in ("nva1", "nva2")) for r in rows])
-    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem")}
+    present = {k for r in rows[:5] for n in ("nva1", "nva2") for k in r.get(n, {})}
+    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem")
+               if f in present or f in ("invalid_drop", "allowed_new")}
 
 
 def delta(t, v, a, b, now):
@@ -206,7 +208,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
     fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and s["fw"] != "deny"
                      and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
     ct, cv = counter_series(run_dir)
-    use_unique = cv["conn_new"].any()          # protocol v2: unique new connections; v1 runs: NEW-state packets
+    use_unique = "conn_new" in cv              # protocol v2: unique new connections; v1 runs: NEW-state packets
     inspect = must_inspect_pairs()
     t0, t1 = meta["t_start"], meta["t_start"] + meta["duration"]
     edges = np.arange(t0, t1 - window + 1e-9, window)
@@ -237,7 +239,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             cov = matched / n if n else None
             drops = delta(ct, cv["invalid_drop"], w0, w1, T)
             pc = "inv_" + pair.replace(">", "_")
-            drops_pair = delta(ct, cv[pc], w0, w1, T) if (pc in cv and cv[pc].any()) else drops
+            drops_pair = delta(ct, cv[pc], w0, w1, T) if pc in cv else drops   # v2: per-pair counter exists
             ctr = delta(ct, cv["conn_new" if use_unique else "allowed_new"], w0, w1, T)
             logged = bisect_left(fwd_new, w1) - bisect_left(fwd_new, w0)
             kappa = min(1.0, logged / ctr) if ctr else None
