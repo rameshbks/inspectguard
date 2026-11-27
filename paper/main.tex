@@ -1,0 +1,221 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,backgrounds}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-\do.\do_}
+
+\begin{document}
+
+\title{InspectGuard: Passive Detection of Silent Firewall-Inspection Bypass in Hybrid Clouds by Reconciling Flow Logs, Firewall Sessions, and Policy Intent}
+
+\author{\IEEEauthorblockN{Ramesh Subramani, Abdul Khadir Mahamed, Sai Pavan Kumar Mandapaka}
+\IEEEauthorblockA{New York University, United States\\
+\{rs10116, am16565, sm13733\}@nyu.edu}}
+
+\maketitle
+
+\begin{abstract}
+Hybrid clouds steer traffic through stateful firewall appliances with route tables. When a subnet is created without the firewall hop, a route is bypassed during troubleshooting and never restored, a more specific prefix overrides the inspection path, or return traffic and failover break flow symmetry, traffic can leave the inspection point without any configuration alarm. Configuration checkers cannot see the stateful cases because every route looks correct. We present InspectGuard, a passive detector that reconciles three sources an operator already has: provider flow logs (what the network carried), firewall session records (what the firewall saw), and a declarative policy of which zone pairs must be inspected. Every minute it computes per-pair inspection coverage, half-open sessions, firewall-share shift and drop bursts, with coverage corrected for firewall-log completeness. We evaluate it on a real Oracle Cloud deployment with two firewall instances and an IPsec/BGP link to an on-premises site: 42 thirty-minute runs, 1.24 million flow-log records, five failure classes and benign traffic. InspectGuard detects all five classes (F1 = 1.00 on the affected pair) within one 60-s window and raises no false alarm in 2.4 benign hours on the single-pair deployment. A periodic route-table check misses asymmetric return and failover entirely. Replay stress tests show tolerance to 95\% flow-log loss, 50\% firewall-log loss and 10 s of clock skew. A supervised model on the same signals matches the rule on seen failures, generalizes worse to unseen ones, and adds value only in localizing the affected pair when several pairs share one firewall.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cloud security, hybrid cloud, network virtual appliance, firewall, flow logs, misconfiguration detection, policy as code
+\end{IEEEkeywords}
+
+\section{Introduction}
+Enterprises that extend their data centers into public clouds usually centralize inspection: route tables send traffic between application tiers, and between the cloud and on-premises networks, through a stateful firewall running as a network virtual appliance (NVA). This design fails quietly. In practice, two causes recur. A subnet is provisioned without the route that points at the firewall, so its traffic goes straight to the on-premises link or the internet. Or the firewall hop is removed ``temporarily'' to rule out the firewall during troubleshooting and is never restored. In both cases, applications keep working and nothing alarms. Stateful failures are subtler: if return traffic takes a different appliance, or a failover moves sessions to a standby that has no state, every route still points at a firewall, yet traffic is dropped or goes uninspected.
+
+Operators today rely on periodic route-table compliance scripts, and research offers configuration verifiers~\cite{fogel2015batfish,beckett2017minesweeper,backes2019tiros}. Both answer whether the configuration routes traffic through the firewall, not whether the traffic actually went through it. We ask the second question with telemetry a cloud tenant already receives, and make three contributions:
+\begin{itemize}
+\item \textbf{A reconciliation method.} InspectGuard matches provider flow logs against firewall session records per policy-defined zone pair and derives four per-window signals, with a correction that separates lost firewall logs from real bypass (Sec.~\ref{sec:design}).
+\item \textbf{Real hybrid-cloud evidence.} We evaluate on Oracle Cloud Infrastructure (OCI) with two firewall instances and an IPsec/BGP link to an on-premises site, over 42 runs and five failure classes, against route-check, coverage-only, volume-anomaly and supervised baselines (Secs.~\ref{sec:testbed}--\ref{sec:results}).
+\item \textbf{Robustness and limits.} Replay stress tests with lost, sampled and skewed telemetry show where the method holds and where it breaks, and our results separate what a rule does well from what learning adds.
+\end{itemize}
+
+\section{Problem and Threat Model}\label{sec:problem}
+A deployment has zones (subnets or prefixes) and a policy listing the zone pairs whose traffic must traverse an inspection appliance. A \emph{silent bypass} occurs when traffic of a must-inspect pair is carried without full stateful inspection while no configuration alarm fires. Table~\ref{tab:classes} lists the five classes we study and their real-world causes. Classes S1, S4 and S5 change a route so that the firewall hop disappears; a route-table check can see them, but only at its next poll and only if the affected table is in scope. Classes S2 and S3 leave every route pointing at a firewall but break flow symmetry or session state. We consider misconfiguration and an insider who changes routes with valid credentials. A compromised firewall or log pipeline, and misuse of encrypted tunnels, are out of scope. We assume the provider's flow logs and the firewall's session records are trustworthy, though possibly incomplete.
+
+\begin{table}[t]
+\caption{Failure classes studied}\label{tab:classes}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright}p{0.45cm}>{\raggedright}p{2.95cm}>{\raggedright}p{2.6cm}>{\raggedright\arraybackslash}p{1.15cm}@{}}
+\toprule
+ID & What changes & Typical cause & Route check sees it?\tabularnewline
+\midrule
+S1 & More-specific prefix sends on-prem traffic straight to the VPN gateway & Prefix added for a migration or test & at next poll \\
+S2 & Return path goes through the other appliance & Asymmetric routing on one side & no \\
+S3 & Traffic fails over to a standby firewall without session state & HA failover, no state sync & no \\
+S4 & Firewall hop removed on both sides & Bypass left after troubleshooting, or insider & at next poll \\
+S5 & One subnet has no route to the firewall & New subnet created without the route & if in scope \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}\label{sec:related}
+\textbf{Configuration and reachability verification.} Batfish derives the data plane a configuration would produce and checks it before deployment~\cite{fogel2015batfish}. Minesweeper encodes converged control-plane states as a logical formula and verifies properties such as waypointing~\cite{beckett2017minesweeper}. Tiros encodes AWS virtual-network semantics and answers reachability questions without sending packets~\cite{backes2019tiros}. Header-space analysis~\cite{kazemian2012hsa} and VeriFlow~\cite{khurshid2013veriflow} check forwarding state, the latter on every SDN rule change. These tools can find S1, S4 and S5 in principle. They reason about configuration, so they cannot see S2 and S3, where every route is valid but state or symmetry is lost. Our baseline B1 represents this family as operators run it: a periodic route-table check.
+
+\textbf{Runtime path auditing and telemetry.} NetSight reconstructs packet histories from switch postcards~\cite{handigol2014netsight}. Everflow traces packets with match-and-mirror on commodity switches~\cite{zhu2015everflow}. AuditBox makes service chains auditable with trusted execution and a verified routing protocol~\cite{liu2021auditbox}. All of these need control of the data plane, which a tenant of a managed cloud does not have. InspectGuard asks the same runtime question using only tenant-visible telemetry.
+
+\textbf{Provider guidance and practice.} Providers document that stateful appliances need symmetric flows: Azure's highly available NVA designs source-NAT to attract return traffic~\cite{azure2025nvaha}, and AWS recommends Transit Gateway appliance mode~\cite{aws2025appliancemode}. These rules prevent bypass; they do not detect drift. Practitioner articles, including one by the first author~\cite{subramani2026hackernoon}, advise comparing connectivity or flow logs with firewall logs when bypass is suspected~\cite{scworld2026hub}. InspectGuard turns this advice into a defined, policy-driven method with a completeness correction, and evaluates it on a real deployment.
+
+\section{InspectGuard Design}\label{sec:design}
+Fig.~\ref{fig:arch} shows the inputs and the testbed. InspectGuard runs once per window $w$ (60~s, matching OCI's one-minute flow-log records~\cite{oci2025flowlogs}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, minimum height=6mm, minimum width=13mm, inner sep=1.5pt, align=center},
+  arr/.style={-{Latex[length=1.5mm]}, thin}]
+% VCN
+\node[box] (app) at (0,0) {app VM\\10.0.1.0/24};
+\node[box] (n1) at (2.3,0) {NVA1\\(active)};
+\node[box] (db) at (4.6,0) {db VM\\10.0.3.0/24};
+\node[box] (n2) at (2.3,-1.15) {NVA2\\(standby)};
+\node[box] (drg) at (0,-1.15) {DRG};
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=2pt, fit=(app)(n1)(db)(n2)(drg), inner sep=4pt,
+  label={[font=\scriptsize, anchor=south east]north east:OCI VCN (route tables, audit log)}] (vcn) {};
+\end{scope}
+\node[box] (cpe) at (-2.58,-1.15) {on-prem VM\\192.168.50.0/24};
+% healthy paths
+\draw[arr] (app) -- (n1); \draw[arr] (n1) -- (db);
+\draw[arr] (n1.south west) -- (drg.east);
+\draw[{Latex[length=1.5mm]}-{Latex[length=1.5mm]}, thick] (cpe) -- node[below=1pt, font=\tiny]{IPsec+BGP} (drg);
+% failure paths
+\draw[arr, red!70!black, densely dashed] (app.south) -- node[pos=0.35, right, font=\tiny, text=red!70!black]{bypass S1/S4/S5} (drg.north);
+\draw[red!70!black, densely dotted, thick] (n1) -- node[right, font=\tiny, text=red!70!black, align=left]{S2, S3: return or\\failover via NVA2} (n2);
+% InspectGuard
+\node[box, fill=gray!10, minimum width=40mm] (ig) at (1.15,-2.55) {InspectGuard: reconcile $\rightarrow$ signals $\rightarrow$ rule};
+\node[box, minimum width=11mm, font=\tiny] (fl) at (-2.62,-2.55) {flow logs};
+\node[box, minimum width=11mm, font=\tiny] (ct) at (4.55,-2.55) {conntrack};
+\node[box, minimum width=11mm, font=\tiny] (pol) at (1.15,-3.3) {intent policy (OPA/Rego)};
+\draw[arr] (fl) -- (ig); \draw[arr] (ct) -- (ig); \draw[arr] (pol) -- (ig);
+\end{tikzpicture}
+\caption{Testbed and inputs. Healthy traffic between app, db and on-prem passes NVA1. Injected failures remove the firewall hop (dashed) or break symmetry and state between NVA1 and NVA2. InspectGuard reads only the provider flow logs, the firewalls' conntrack events and the intent policy.}\label{fig:arch}
+\end{figure}
+
+\textbf{Inputs.} (i) \emph{Flow logs}: per-VNIC records with 5-tuple, start and end time, bytes and action~\cite{oci2025flowlogs}. We aggregate them into sessions at the workload subnet. (ii) \emph{Firewall sessions}: Linux conntrack NEW and DESTROY events with original- and reply-direction byte counts from each appliance, plus the nftables counters for new and invalid packets. (iii) \emph{Intent}: zones and must-inspect pairs in JSON, evaluated by an Open Policy Agent (OPA) Rego rule~\cite{opa2025rego}. Using OPA keeps intent in one machine-checkable place and lets the same policy drive other controls.
+
+\textbf{Reconciliation.} For each pair $p$ and window $w$, let $F_{p,w}$ be the flow-log sessions that start in $w$ between zones of $p$. A session $f\in F_{p,w}$ is \emph{matched} if some appliance logged a NEW event with the same 5-tuple within $\pm\tau$ of $f$'s start. We use $\tau=30$~s. An ephemeral client port does not repeat a 5-tuple within that time, and the window absorbs clock skew and the one-second resolution of flow-log timestamps.
+
+\textbf{Signals.} We compute four per-pair signals per window:
+\begin{itemize}
+\item \emph{Coverage} $C_{p,w}=|\text{matched}|/|F_{p,w}|$.
+\item \emph{Half-open fraction} $H_{p,w}$: the share of matched firewall sessions with zero reply-direction bytes. The firewall saw the request but no reply at all, so the return path bypassed it. A refused connection still replies, so it is not counted.
+\item \emph{Share shift} $S_{p,w}=|\sigma_{p,w}-\sigma_{p,w-1}|$, where $\sigma$ is the fraction of matched sessions handled by the standby appliance.
+\item \emph{Invalid drops} $D_w$: the nftables counter of packets dropped as invalid, which bursts when an appliance receives mid-stream packets for which it has no state.
+\end{itemize}
+Firewall logs can be lost independently of traffic. We therefore estimate \emph{log completeness} $\kappa_w=\min(1,L_w/N_w)$, where $L_w$ is the number of forwarded sessions written to the firewall logs and $N_w$ is the appliance's own counter of new forwarded connections, an independent source. We then use $\tilde C_{p,w}=\min(1,C_{p,w}/\kappa_w)$. A real bypass lowers $C$ but not $\kappa$, because the bypassed traffic reaches neither the log nor the counter.
+
+\textbf{Detection and cause.} The rule alerts on pair $p$ in window $w$ if
+\begin{equation}
+\tilde C_{p,w}<0.95 \;\lor\; H_{p,w}>0.2 \;\lor\; D_w>100 \;\lor\; S_{p,w}>0.3 .
+\end{equation}
+Thresholds were fixed before any cloud run. The pre-registered version (B4) used $C$ instead of $\tilde C$ and $\tau=2$~s; we hardened both after the stress test in Sec.~\ref{sec:stress} and report both versions. Each alert also names a likely cause: \emph{bypass} if $\tilde C$ fired, \emph{failover} if $S$ fired, otherwise \emph{asymmetry}.
+
+\section{Testbed and Method}\label{sec:testbed}
+\textbf{Deployment.} We built the topology of Fig.~\ref{fig:arch} in OCI (us-ashburn-1). It has one VCN with application, firewall and database subnets, and two Ubuntu NVAs running nftables with strict TCP connection tracking. Intra-VCN route rules~\cite{oci2025routing} steer app$\leftrightarrow$db traffic through NVA1. The on-premises site is an Ubuntu VM behind residential NAT, connected to the VCN's dynamic routing gateway (DRG) by an IKEv2 site-to-site VPN with BGP (libreswan 5.2, FRR 10.5); its RTT to the app is about 165~ms. A seeded generator on the app VM issues a Poisson mix of HTTP, SQL-like and bulk-transfer sessions, about 320 requests per minute, to the db VM and, in hybrid runs, to the on-premises server.
+
+\textbf{Runs and ground truth.} Each run lasts 30~min. After at least 7~min of warm-up, the injector changes route tables through the OCI API at a random time for a random 5--10~min, then reverts. We collected 42 valid runs: 26 single-pair runs (app$\rightarrow$db; 5 each of S2, S3, S4, B0 and 6 of S5) and 16 hybrid runs (app$\rightarrow$on-prem; 8 of S1 and 8 of B0), totalling 1.24~M flow-log records. Runs whose injection landed more than 2~min late were discarded automatically. Violation onset is the first \texttt{UpdateRouteTable} event of the change in OCI's audit log, which is independent of our code. For S3, only the 60-s state-loss periods after failover and failback are violations; in between, the standby inspects new sessions correctly. A window is positive if at least half of it overlaps a violation. Windows that straddle a boundary are excluded as a guard band (56 of 754 single-pair windows).
+
+\textbf{Baselines and models.} \emph{B1}: a route-table check polled every 300~s that alarms while the injected state removes the firewall hop. It is given the true route state with no API latency, which favors it. \emph{B2}: coverage $<0.95$ alone. \emph{B3}: an Isolation Forest on traffic volume. \emph{M2}: XGBoost trained on all signals and window statistics. We report leave-one-seed-out results (training on other runs of all classes) and leave-one-scenario-out results (the tested class is unseen in training). Metrics are window-level F1, false alarms per hour on B0 runs, and time to detect from onset to the end of the first alerting window. Paired comparisons use the Wilcoxon signed-rank test over runs.
+
+\section{Results}\label{sec:results}
+\begin{table*}[t]
+\caption{Detection results on real OCI runs. F1 per failure class (leave-one-seed-out), false alarms per hour on benign runs, and median time to detect. S2--S5: single-pair runs; S1: hybrid runs over the VPN.}\label{tab:main}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+& \multicolumn{5}{c}{F1} & \multicolumn{2}{c}{False alarms / h} & \multicolumn{3}{c}{Median time to detect (s)}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}\cmidrule(l){9-11}
+Detector & S1 & S2 & S3 & S4 & S5 & single-pair & hybrid & S1 & S2 / S3 & S4 / S5\\
+\midrule
+B1 route-table check (300 s) & 0.85 & 0.00 & 0.00 & 0.77 & 0.74 & 0 & 0 & 124 & missed / missed & 193 / 232\\
+B2 coverage only & 0.98 & 0.00 & 0.00 & 1.00 & 0.99 & 0 & 0 & 35 & missed / missed & 22 / 33\\
+B3 volume anomaly & 0.06 & 0.70 & 0.00 & 0.00 & 0.00 & 0.41 & 1.29 & mostly missed & 73 / mostly missed & mostly missed\\
+M2 XGBoost (all signals) & 0.98 & 1.00 & 0.93 & 0.99 & 1.00 & 0 & 0 & 35 & 43 / 36 & 22 / 33\\
+\textbf{InspectGuard rule (B4 and hardened)} & \textbf{1.00} & \textbf{1.00} & \textbf{1.00} & \textbf{1.00} & \textbf{1.00} & \textbf{0} & \textbf{0.26} & \textbf{35} & \textbf{43 / 36} & \textbf{22 / 33}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Detection.} Table~\ref{tab:main} gives the main results. The InspectGuard rule detects every class in every run, with F1 = 1.00 on the affected pair. Its slowest detection took 63~s, about one window. Per-run F1 is significantly higher than B1 ($p<10^{-4}$), B2 ($p=0.001$) and B3 ($p<10^{-4}$) over the 21 single-pair attack runs, and than B1 over the 8 hybrid S1 runs ($p=0.008$). The two baselines that reason about routes or coverage fail exactly where the analysis of Sec.~\ref{sec:problem} predicts. B1 and B2 catch S1, S4 and S5 but score 0 on S2 and S3, because coverage stays at 1.0 when the firewall still sees every request. B1 is also 3--4~min slower, because it waits for its next poll. Fig.~\ref{fig:signals} shows why the extra signals matter. During S2, the active firewall sees every request but no replies (half-open fraction 1.0), and the standby drops about 1{,}150 mid-stream packets per minute. During S3, the share of sessions on the standby jumps at failover and failback, together with drop bursts. Volume anomaly detection (B3) is weak because a bypass changes where traffic flows, not how much.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_signals.pdf}
+\caption{Per-window signals in one S2 and one S3 run. Coverage stays at 1.0 throughout, so coverage- and route-based checks miss both failures; half-open sessions, share shift and drop bursts expose them.}\label{fig:signals}
+\end{figure}
+
+\textbf{Time to alert in practice.} Detection times above are measured from onset to the end of the alerting window. OCI delivered flow-log records a median of 51~s (95th percentile 83~s) after each flow ended, over all 1.24~M records. The end-to-end alert latency is therefore about 1.5--2.5~min. That is still faster than a 5-min route-table poll, and it covers the stateful classes that the poll cannot see.
+
+\textbf{False alarms.} The rule raised no false alarm in 145 benign single-pair windows (2.4~h). In 232 benign hybrid windows (3.9~h) it raised one. During that window the VPN path really did fail: the application logged 81 request timeouts and the firewall saw no replies. A genuine outage can therefore look like half-open sessions, a limitation we return to in Sec.~\ref{sec:discussion}. An earlier version of $H$ counted refused connections as half-open. A database outage in early hybrid runs exposed this, and the reply-byte definition in Sec.~\ref{sec:design} fixed it without changing any other result.
+
+\textbf{Unseen failures and the role of learning.} When the tested class is held out of training, the rule keeps F1 = 1.00 on all four single-pair classes, because it is not trained. XGBoost drops to 0.46 on S3. On seen classes, XGBoost is statistically indistinguishable from the rule ($p=0.18$). Learning does help in one setting. When app$\rightarrow$db and app$\rightarrow$on-prem traffic share one firewall (4 S1 and 3 B0 runs with both pairs active), the appliance-wide drop counter makes the rule also flag the unaffected db pair during S1. Recall stays at 1.00, but precision falls to 0.79 (F1 0.88). XGBoost learns which signals belong to which pair and reaches F1 0.99. The rule names the cause (bypass, asymmetry or failover) correctly in 99\% of detected windows, so learning is not needed for cause attribution.
+
+\subsection{Robustness to imperfect telemetry}\label{sec:stress}
+We replayed all 26 single-pair runs with one controlled degradation at a time: random loss of flow-log sessions (equivalent to sampling), random loss of firewall sessions from the log (counters untouched), and a constant firewall clock offset. Table~\ref{tab:stress} summarizes the results. Flow-log loss is harmless up to 95\%, because coverage is a ratio over the sessions that remain. Firewall-log loss broke the pre-registered rule: at 5\% loss it raised 29 false alarms per hour, since missing log lines look exactly like uninspected traffic. Correcting coverage for log completeness keeps the worst-class F1 at or above 0.91 with at most 2.1 false alarms per hour, even at 50\% loss. A 1~s clock offset also broke the original 2-s matching window, because flow-log times have one-second resolution. The 30-s window tolerates offsets up to 10~s and fails at 30~s, as designed. On the real runs, both versions give identical results (Table~\ref{tab:main}).
+
+\begin{table}[t]
+\caption{Replay stress test on the 26 single-pair runs: worst-class F1 and false alarms per hour (FA/h). Matching window $\tau=30$~s unless stated.}\label{tab:stress}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Pre-registered (B4)} & \multicolumn{2}{c}{Hardened}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Degradation & min F1 & FA/h & min F1 & FA/h\\
+\midrule
+none & 1.00 & 0 & 1.00 & 0\\
+flow-log loss 50\% / 95\% & 1.00 / 0.95 & 0 & 1.00 / 0.95 & 0\\
+firewall-log loss 1\% & 1.00 & 0 & 1.00 & 0\\
+firewall-log loss 5\% & 0.24 & 29.0 & 1.00 & 0.41\\
+firewall-log loss 20\% / 50\% & 0.15 & 60.0 & 0.95 / 0.91 & 0.83 / 2.07\\
+clock offset 1--10 s ($\tau$=2 s) & 0.15--0.20 & 37--60 & n/a & n/a\\
+clock offset 1--10 s ($\tau$=30 s) & 1.00 & 0 & 1.00 & 0\\
+clock offset 30 s & 0.15 & 60.0 & 0.15 & 60.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\textbf{Portability.} InspectGuard needs per-flow cloud logs, appliance session records with reply counters, and a policy. AWS VPC flow logs and Azure VNet flow logs provide the first, and Linux-based and most commercial firewalls provide the second, so the method carries over. We evaluated it only on OCI, and appliance-specific log formats need adapters.
+
+\textbf{Workload.} Traffic is generated, not production traffic. Detection depends on new sessions per window rather than on content, and our mix of short, persistent and bulk sessions covers the cases where state matters. Very sparse pairs, with a few sessions per hour, would need longer windows.
+
+\textbf{Known ambiguities.} The drop counter covers the whole appliance, which mislocalizes the pair when several pairs share a firewall; per-pair nftables counters would remove this. A real outage with no replies resembles half-open sessions; correlating with application health or using the flow-log reply direction could separate the two. Clocks must agree within $\tau$. Finally, we hardened the rule after the stress test. We report the pre-registered version alongside it, and both give identical results on the real runs.
+
+\section{Conclusion}
+Configuration checks verify where traffic should go. InspectGuard verifies where it went, by reconciling flow logs, firewall sessions and intent. On a real hybrid cloud, it detected all five classes of silent inspection bypass within about one minute, including the stateful failures that route checks cannot see, with near-zero false alarms and robustness to lossy telemetry. A simple, explainable rule was the right detector, and learning added value in localizing the affected pair. Code, policies and analysis scripts will be released at \emph{[repository URL]}.
+
+\section*{Acknowledgment}
+The authors used an AI assistant (Claude, Anthropic) to help design the experiments, develop the analysis code, and draft and edit this manuscript. The authors directed the study, ran all cloud experiments on their own accounts, reviewed and validated all content and results, and take full responsibility for the paper.
+
+\begin{thebibliography}{99}\raggedright
+\footnotesize
+\bibitem{fogel2015batfish} A.~Fogel, S.~Fung, L.~Pedrosa, M.~Walraed-Sullivan, R.~Govindan, R.~Mahajan, and T.~Millstein, ``A general approach to network configuration analysis,'' in \emph{Proc. USENIX NSDI}, 2015.
+\bibitem{beckett2017minesweeper} R.~Beckett, A.~Gupta, R.~Mahajan, and D.~Walker, ``A general approach to network configuration verification,'' in \emph{Proc. ACM SIGCOMM}, 2017, doi: 10.1145/3098822.3098834.
+\bibitem{backes2019tiros} J.~Backes \emph{et al.}, ``Reachability analysis for AWS-based networks,'' in \emph{Proc. CAV}, LNCS 11562, 2019, pp.~231--241.
+\bibitem{kazemian2012hsa} P.~Kazemian, G.~Varghese, and N.~McKeown, ``Header space analysis: Static checking for networks,'' in \emph{Proc. USENIX NSDI}, 2012.
+\bibitem{khurshid2013veriflow} A.~Khurshid, X.~Zou, W.~Zhou, M.~Caesar, and P.~B.~Godfrey, ``VeriFlow: Verifying network-wide invariants in real time,'' in \emph{Proc. USENIX NSDI}, 2013, pp.~15--27.
+\bibitem{handigol2014netsight} N.~Handigol, B.~Heller, V.~Jeyakumar, D.~Mazi\`eres, and N.~McKeown, ``I know what your packet did last hop: Using packet histories to troubleshoot networks,'' in \emph{Proc. USENIX NSDI}, 2014, pp.~71--85.
+\bibitem{zhu2015everflow} Y.~Zhu \emph{et al.}, ``Packet-level telemetry in large datacenter networks,'' in \emph{Proc. ACM SIGCOMM}, 2015, pp.~479--491.
+\bibitem{liu2021auditbox} G.~Liu, H.~Sadok, A.~Kohlbrenner, B.~Parno, V.~Sekar, and J.~Sherry, ``Don't yank my chain: Auditable NF service chaining,'' in \emph{Proc. USENIX NSDI}, 2021.
+\bibitem{azure2025nvaha} Microsoft, ``Deploy highly available NVAs,'' Azure Architecture Center. [Online]. Available: \url{https://learn.microsoft.com/en-us/azure/architecture/networking/guide/network-virtual-appliance-high-availability}
+\bibitem{aws2025appliancemode} Amazon Web Services, ``AWS Transit Gateway traffic flow and asymmetric routing,'' AWS Prescriptive Guidance. [Online]. Available: \url{https://docs.aws.amazon.com/prescriptive-guidance/latest/inline-traffic-inspection-third-party-appliances/transit-gateway-asymmetric-routing.html}
+\bibitem{subramani2026hackernoon} R.~Subramani, ``Azure Firewall security: How routing decisions can bypass inspection,'' HackerNoon, 2026. [Online]. Available: \url{https://hackernoon.com/azure-firewall-security-how-routing-decisions-can-bypass-inspection}
+\bibitem{scworld2026hub} ``Centralised inspection: Why the hub exists and what it costs,'' SC World, 2026. [Online]. Available: \url{https://www.scworld.com/tech-explainer/centralised-inspection-why-the-hub-exists-and-what-it-costs}
+\bibitem{oci2025flowlogs} Oracle, ``VCN flow logs,'' OCI Documentation. [Online]. Available: \url{https://docs.oracle.com/iaas/Content/Network/Concepts/vcn-flow-logs.htm}
+\bibitem{oci2025routing} Oracle, ``VCN route tables: Intra-VCN routing,'' OCI Documentation. [Online]. Available: \url{https://docs.oracle.com/iaas/Content/Network/Tasks/managingroutetables.htm}
+\bibitem{opa2025rego} Open Policy Agent, ``Policy language,'' OPA Documentation. [Online]. Available: \url{https://www.openpolicyagent.org/docs/latest/policy-language/}
+\end{thebibliography}
+
+\end{document}
