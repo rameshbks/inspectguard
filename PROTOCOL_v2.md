@@ -1,0 +1,78 @@
+# InspectGuard evaluation protocol v2 (pre-specified 2026-11-27, before the held-out runs)
+
+This protocol was written after the technical review of draft 1 and before any run described in Sec. 4.
+It fixes the detector, the ground truth, the metrics and the exclusion rules. Later deviations go in Sec. 7, with dates.
+
+## 1. Questions
+- **Q1, waypoint integrity:** does traffic of a must-inspect pair traverse an inspection appliance?
+- **Q2, stateful continuity:** does inspection keep session state, or do asymmetry or failover break it?
+- **Q3:** how fast is a violation detected online, using only telemetry available at decision time?
+- **Q4:** how many false alarms occur under benign operational events, and what is the smallest detectable partial bypass?
+
+## 2. Detector (frozen)
+Causal processing (`pipeline/causal.py`): 60-s windows; decision time is window end + 90 s; flow-log records are used only once
+ingested; firewall events and counters are used only up to the decision time. Flow-log sessions are matched one-to-one to
+firewall NEW events within ±30 s. Rejected flows are excluded.
+
+Signals per (window, pair):
+- **Coverage** C, corrected for firewall-log completeness κ = logged new forwarded sessions / unique new connections counted by
+  the appliance (`conn_new` counter, first packet of each connection). If κ < 0.5 or counters are missing, the window is **degraded**.
+- **Reply-bypass fraction** H′: matched sessions whose reply reached the app (flow log) but never the firewall.
+- **Pair invalid drops** D: the per-pair `inv_<pair>` counters.
+- **Share shift** S: change in the fraction of sessions on the standby appliance.
+
+Rule (`causal.rule_v2`):
+- **waypoint alert:** C̃ < 0.95
+- **continuity alert:** D > 100 ∨ H′ > 0.2 ∨ (S > 0.3 ∧ D > 20)
+- **alert:** waypoint ∨ continuity
+
+A failover without state-loss evidence (S > 0.3, D ≤ 20) is reported as an informational event, not an alert.
+The v1 rule (B4) and the coverage-only rule are reported alongside it, unchanged.
+
+## 3. Ground truth (independent of detector inputs)
+Packet captures that the detector never reads:
+- **Firewalls:** SYN, SYN-ACK and RST headers on NVA1 and NVA2 (`tcpdump`, separate from conntrack). These show which appliance
+  forwarded each direction of each connection.
+- **Endpoints:** SYN headers with IP TTL on the db VM and the on-prem VM. Each forwarding appliance decrements TTL by one, so a
+  SYN that bypassed the firewall arrives with TTL one higher than the healthy reference.
+
+Per connection, the path is (forward appliance or none, return appliance or none). A connection **violates waypoint** if either
+direction has no appliance. It **violates continuity** if the two directions use different appliances, or if a session that
+started on one appliance continues on another.
+
+An **episode** is a maximal interval in which at least one violating connection starts in every 60-s window, merged across gaps
+of at most 60 s. Onset is the first violating connection. The OCI audit log is kept as a secondary, control-plane reference only.
+
+## 4. Held-out runs (OCI, same topology; 30 min each unless noted)
+| Batch | Scenario | Runs |
+|---|---|---|
+| A | S1–S5 with packet-level ground truth | 5 each = 25 |
+| B | S6 partial bypass: 5%, 10%, 25%, 50% of db sessions routed around the firewall | 3 each = 12 |
+| C | N1 failover with conntrackd state sync; N2 db application outage; N3 VPN outage; N4 policy denies + bursts + idle periods | 3 each = 12 |
+| D | Long benign run, 24 h | 1 |
+
+A run is **discarded** if its injection lands more than 120 s late, a collector or capture is missing, or the runner reports an
+error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`.
+
+## 5. Metrics
+- Episode detection rate, with Clopper-Pearson 95% CI.
+- Measured latency, from ground-truth onset to decision time: median and maximum.
+- Window-level precision, recall and F1, with run-level bootstrap 95% CI. Also reported without the guard band.
+- False alarms per hour on benign runs and benign events, with Poisson 95% CI.
+- Minimum detectable partial-bypass fraction.
+- Per-property attribution: waypoint vs continuity.
+- Signal ablation.
+- ML (XGBoost) without route-event features, evaluated leave-one-seed-out and leave-one-scenario-out, as a secondary analysis.
+
+## 6. Pre-stated expectations
+- With C̃ < 0.95, partial bypass of 5% or less is not expected to be detected; 10% or more should be.
+- N1 (synchronized failover) should produce informational events but no alerts. N2 and N3 should produce no alerts.
+- N4 policy denies are counted as inspected via the firewall's deny log; bursts and idle periods should not alert.
+
+## 7. Deviations from the original plan (PASS_CRITERIA.md) and from this protocol
+- 2026-11-27: The original plan called for 180 emulated-lab runs and 60 cloud runs; 42 cloud runs were completed. The lab runs
+  served only for development.
+- 2026-11-27: The original expectation that ML would beat the rule in at least four of five scenarios was not met. The rule
+  matches or beats ML, and ML is reported as secondary.
+- 2026-11-27: Draft-1 results were retrospective (whole-run sessions). They are superseded by the causal processing above.
+- 2026-11-27: The v1 rule was hardened after a stress test (completeness correction, 30-s match window). Both versions are reported.

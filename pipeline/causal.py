@@ -183,12 +183,15 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             w1 = w0 + window
             T = w1 + lateness
             cur = [f for f in fl if w0 <= f["start"] < w1 and f["ingested"] <= T]
-            matched = halfopen = on2 = 0
+            matched = halfopen = halfopen_byp = on2 = 0
             for f in cur:
                 m = matcher.match(f, T)
                 if m:
                     matched += 1
-                    halfopen += 0 if (m["t_reply"] is not None and m["t_reply"] <= T) else 1
+                    fw_no_reply = not (m["t_reply"] is not None and m["t_reply"] <= T)
+                    halfopen += fw_no_reply
+                    # the reply reached the app (flow log) although the firewall never saw it: return path bypassed it
+                    halfopen_byp += fw_no_reply and f["reply_ingested"] is not None and f["reply_ingested"] <= T
                     on2 += m["fw"] == "nva2"
             n = len(cur)
             cov = matched / n if n else None
@@ -207,6 +210,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 coverage=1.0 if cov is None else cov, coverage_adj=1.0 if cov_adj is None else cov_adj,
                 no_evidence=n == 0, fw_log_completeness=np.nan if kappa is None else kappa,
                 fw_halfopen_frac=halfopen / matched if matched else 0.0,
+                halfopen_bypass_frac=halfopen_byp / matched if matched else 0.0,
                 nva2_share=share if share is not None else 0.0, share_shift=shift,
                 invalid_drops=0 if drops is None else drops, degraded=degraded,
                 label=label(meta, pair, w0, w1)))
@@ -226,6 +230,17 @@ def rule(df, use_cov=True, use_half=True, use_share=True, use_drops=True, adj=Tr
     if use_share:
         a |= (df.share_shift > 0.3).values
     return a.astype(int)
+
+
+def rule_v2(df):
+    """Pre-specified on 2026-11-27 (PROTOCOL_v2.md) before the held-out runs.
+    waypoint:   corrected coverage < 0.95
+    continuity: drops on the pair > 100, OR reply bypassed the firewall (> 0.2 of matched sessions),
+                OR firewall-share shift > 0.3 together with state-loss evidence (drops > 20)."""
+    drops = df["invalid_drops_pair"] if "invalid_drops_pair" in df else df.invalid_drops
+    way = df.coverage_adj < 0.95
+    cont = (drops > 100) | (df.halfopen_bypass_frac > 0.2) | ((df.share_shift > 0.3) & (drops > 20))
+    return way.values.astype(int), cont.values.astype(int), (way | cont).values.astype(int)
 
 
 def properties(df):
