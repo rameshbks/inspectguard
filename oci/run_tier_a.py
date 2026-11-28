@@ -76,9 +76,18 @@ def iso(t):
     return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def oci_json(args):
-    r = run(["oci"] + args)
-    return json.loads(r.stdout) if r.stdout.strip() else {}
+def oci_json(args, attempts=4):
+    """OCI CLI call with a per-call time limit and retries (home internet or API blips must not lose a run)."""
+    for i in range(1, attempts + 1):
+        try:
+            r = run(["oci", "--read-timeout", "120", "--connection-timeout", "30"] + args, timeout=240)
+            return json.loads(r.stdout) if r.stdout.strip() else {}
+        except (subprocess.TimeoutExpired, RuntimeError) as e:
+            if i == attempts:
+                raise
+            print(f"[{time.strftime('%H:%M:%S')}]   oci {args[0]} {args[1]}: attempt {i} failed ({str(e)[:80]}); "
+                  f"retrying in {60 * i} s", flush=True)
+            time.sleep(60 * i)
 
 
 def fetch_flowlogs(t0, t1, out_path):
@@ -299,6 +308,25 @@ def one_run(a, scenario, seed):
     return out
 
 
+def acquire_lock():
+    """Refuse to start if another runner is active (two batches overwrite each other's routes and collectors)."""
+    lock = os.path.join(ROOT, "runs_oci", ".runner.lock")
+    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    if os.path.exists(lock):
+        try:
+            pid, ts = open(lock).read().split()
+            alive = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True).stdout \
+                if os.name == "nt" else ("" if subprocess.run(["kill", "-0", pid]).returncode else pid)
+            if pid in alive:
+                sys.exit(f"another batch is already running (pid {pid}, started {time.ctime(float(ts))}); "
+                         f"stop it first, or delete {lock} if it is not running")
+        except ValueError:
+            pass
+    open(lock, "w").write(f"{os.getpid()} {time.time()}")
+    import atexit
+    atexit.register(lambda: os.path.exists(lock) and os.remove(lock))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", required=True)
@@ -312,6 +340,8 @@ def main():
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
     a = ap.parse_args()
     load_env(a.env)
+    if not a.fetch:
+        acquire_lock()
     if a.fetch:
         out = a.fetch.rstrip("\\/")
         meta = json.load(open(os.path.join(out, "meta.json")))
