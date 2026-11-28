@@ -7,8 +7,6 @@ $env:PYTHONUNBUFFERED = "1"
 $log = "runs_oci\queue_log.txt"
 $common = @("--env", "oci\env.rameshbks", "--key", $Key, "--db2", "192.168.50.10", "--gt")
 $steps = @(
-    @("Batch B (rest)",    @("--batch", "S6p05", "--seeds", "12 13")),
-    @("Batch B (rest)",    @("--batch", "S6p10 S6p25 S6p50", "--seeds", "11 12 13")),
     @("S3 seed 15 rerun",  @("--batch", "S3", "--seeds", "15")),
     @("Batch C",           @("--batch", "N1 N2 N3 N4", "--seeds", "11 12 13")),
     @("Batch D (24 h)",    @("--batch", "B0", "--seeds", "11", "--duration", "86400")),
