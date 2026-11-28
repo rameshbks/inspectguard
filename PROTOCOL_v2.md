@@ -103,3 +103,8 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   batch ran. Nothing was changed as a result.
   (e) Protocol v2.1 strict reading implemented as `V21s`: alerts in degraded windows are not counted as detections. All
   S2 degraded windows (log completeness median 0.49) occur during asymmetric return; both V21 and V21s are reported.
+- 2026-11-28, extension declared before any extension run (detector, ground truth and analysis unchanged): to narrow
+  per-scenario confidence intervals (5 runs give a 95% lower bound of only 0.48 at 5/5), the held-out set is extended with
+  Batch E: S1-S5 seeds 16-20 (25 runs); Batch B2: S6p05, S6p10, S6p25, S6p50 seeds 14-15 (8 runs); Batch C2: N1-N4 seeds 14-15
+  (8 runs). Every extension run is reported with the original batches, pooled and separately; none is dropped on its result.
+  Run order is fixed in `oci/queue_v2.ps1`.
