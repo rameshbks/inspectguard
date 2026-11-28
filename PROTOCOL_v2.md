@@ -89,3 +89,17 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   matches or beats ML, and ML is reported as secondary.
 - 2026-11-27: Draft-1 results were retrospective (whole-run sessions). They are superseded by the causal processing above.
 - 2026-11-27: The v1 rule was hardened after a stress test (completeness correction, 30-s match window). Both versions are reported.
+- 2026-11-28, first analysis of Batch A (detector and thresholds unchanged):
+  (a) Analysis bug fixed: the window guard band was computed from the audit-log violation intervals of v1, while the window
+  labels came from the packet ground truth. The guard band now uses the packet ground truth too. This changes window F1 only;
+  episode detection and latency are unaffected. Both S3 window F1 versions are uninformative because its episodes (median 17 s)
+  are shorter than half a window; S3 is assessed by episode detection.
+  (b) Episodes that end before the observation interval starts are not evaluated: no window covers them. This removes
+  10 episodes (S2 and S3, pair app>db, 4 connections each, ending 2-3 s before run start).
+  (c) S3 seed 15: the runner reported an error after the run (on-prem capture copy timed out). By Sec. 4 the run is discarded
+  and will be repeated; its data was recovered and is reported only as a sensitivity check. Its merged counter file was
+  rebuilt from the two per-appliance files with the runner's own merge function.
+  (d) S1 seed 11, the first Batch A run, was used as an end-to-end check of the ground-truth parser before the rest of the
+  batch ran. Nothing was changed as a result.
+  (e) Protocol v2.1 strict reading implemented as `V21s`: alerts in degraded windows are not counted as detections. All
+  S2 degraded windows (log completeness median 0.49) occur during asymmetric return; both V21 and V21s are reported.

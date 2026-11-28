@@ -66,7 +66,10 @@ def episodes(df, runs_dir):
     out = []
     for run in df.run.unique():
         meta = causal.load_meta_v2(os.path.join(runs_dir, run))
+        lo, hi = meta["t_start"], meta.get("t_end", meta["t_start"] + meta["duration"])
         for v in meta["violations"]:
+            if v["end"] <= lo or v["start"] >= hi:      # outside the observation interval: no window can see it
+                continue
             out.append(dict(run=run, scenario=meta["scenario"], pair=v["pair"], onset=v["start"], end=v["end"]))
     return pd.DataFrame(out)
 
@@ -91,7 +94,7 @@ def main():
     runs_dir = os.path.dirname(dirs[0])
     with ProcessPoolExecutor(max_workers=os.cpu_count()) as ex:
         df = pd.concat(ex.map(_build, [(d, a.window) for d in dirs]), ignore_index=True)
-    df["y"] = guard_band(df, runs_dir, a.window)
+    df["y"] = guard_band(df, runs_dir, a.window, loader=causal.load_meta_v2)   # same ground truth as df.label
     df["y_noguard"] = df.label.values.copy()
     # any-overlap labelling for the no-guard sensitivity
     ep = episodes(df, runs_dir)
@@ -109,6 +112,8 @@ def main():
     df["way"], df["cont"] = causal.properties(df)
     df["V2way"], df["V2cont"], df["V2"] = causal.rule_v2(df)
     df["V21way"], df["V21cont"], df["V21"] = causal.rule_v21(df)
+    # protocol v2.1: alerts in degraded windows are reported as "telemetry degraded", not as detections or false alarms
+    df["V21s"] = df.V21 * (~df.degraded.astype(bool)).astype(int)
 
     # ---- trained models (leave-one-seed-out and leave-one-scenario-out)
     for split, key in (("seed", "seed"), ("loso", "scenario")):
@@ -130,7 +135,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     df.to_csv(f"{a.out}/windows.csv", index=False)
     scen = sorted(s for s in df.scenario.unique() if s != "B0" and not s.startswith("N"))
-    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h", "V2", "V21"]
+    dets = ["B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4", "B4h", "V2", "V21", "V21s"]
     benign = sorted(s for s in df.scenario.unique() if s == "B0" or s.startswith("N"))
     rep = ["# Causal evaluation\n", f"Runs: {df.run.nunique()} ({df.groupby('scenario').run.nunique().to_dict()}); "
            f"lateness {causal.LATENESS:.0f} s; match window {causal.MATCH_TOL:.0f} s; windows {len(df)}, "
@@ -189,11 +194,11 @@ def main():
     for (run, s), g in df[df.scenario.isin(scen)].groupby(["run", "scenario"]):
         pr.append({"run": run, **{d: prf(g.y.values, g[d].values)[2] for d in dets}})
     P = pd.DataFrame(pr)
-    for b in ("B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed"):
-        dd = P.B4h - P[b]
-        pv = wilcoxon(P.B4h, P[b]).pvalue if (dd != 0).sum() >= 5 else np.nan
+    for b in ("B1", "B2", "B3_seed", "M2_seed", "M2_nodrops_seed", "B4"):
+        dd = P.V21 - P[b]
+        pv = wilcoxon(P.V21, P[b]).pvalue if (dd != 0).sum() >= 5 else np.nan
         rows.append(dict(baseline=b, runs=len(P), mean_gain=round(dd.mean(), 3), wilcoxon_p=pv))
-    rep.append("## Hardened rule vs baselines (per-run F1, Wilcoxon)\n\n" + pd.DataFrame(rows).to_markdown(index=False) + "\n")
+    rep.append("## Rule v2.1 vs baselines (per-run F1, Wilcoxon)\n\n" + pd.DataFrame(rows).to_markdown(index=False) + "\n")
     open(f"{a.out}/report.md", "w").write("\n".join(rep))
     print("\n".join(rep))
 

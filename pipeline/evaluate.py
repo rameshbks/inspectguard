@@ -97,10 +97,13 @@ def xgb(train, test, cols, seed=0):
 
 
 # ---------------------------------------------------------------- evaluation -------------------------------
-def guard_band(df, runs_dir, window):
+def guard_band(df, runs_dir, window, loader=None):
+    """Windows that partly overlap a violation (< half) or follow its end within one window are excluded (-1).
+    `loader` must be the same ground-truth loader that produced df.label (packet ground truth for protocol v2)."""
+    loader = loader or load_meta
     lab = df.label.values.copy()
     for run, g in df.groupby("run"):
-        meta = load_meta(os.path.join(runs_dir, run))
+        meta = loader(os.path.join(runs_dir, run))
         for i, row in g.iterrows():
             for v in meta["violations"]:
                 if v["pair"] != row.pair:
