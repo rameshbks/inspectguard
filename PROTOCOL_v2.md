@@ -108,3 +108,7 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   Batch E: S1-S5 seeds 16-20 (25 runs); Batch B2: S6p05, S6p10, S6p25, S6p50 seeds 14-15 (8 runs); Batch C2: N1-N4 seeds 14-15
   (8 runs). Every extension run is reported with the original batches, pooled and separately; none is dropped on its result.
   Run order is fixed in `oci/queue_v2.ps1`.
+- 2026-11-28 18:54: operator error. The queue script was started while Batch B was running (its lock check did not see the
+  running batch) and its run-start cleanup stopped Batch B's collectors and traffic. Batch B run S6p05 seed 12 and the
+  queue's S3 seed 15 attempt are discarded (listed in the manifest) and repeated. The queue now waits for any running
+  runner process and checks the key file before starting.
