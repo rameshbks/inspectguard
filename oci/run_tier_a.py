@@ -103,25 +103,38 @@ def fetch_flowlogs(t0, t1, out_path):
     if not group_id:
         raise RuntimeError("flow log not found in any log group; check FLOWLOG_OCID")
     query = f'search "{comp}/{group_id}/{log_id}"'
-    results, page = [], None
-    while True:
-        args = ["logging-search", "search-logs", "--search-query", query, "--time-start", iso(t0), "--time-end", iso(t1),
-                "--limit", "1000"]
-        if page:
-            args += ["--page", page]
-        resp = oci_json(args)
-        for it in resp.get("data", {}).get("results", []):
-            lc = it.get("data", {}).get("logContent", {})
-            d = {k: lc.get("data", {}).get(k) for k in ("action", "bytesOut", "destinationAddress", "destinationPort",
-                 "endTime", "packets", "protocol", "sourceAddress", "sourcePort", "startTime", "status")}
-            results.append({"data": {"logContent": {"data": d, "oracle": {
-                "ingestedtime": lc.get("oracle", {}).get("ingestedtime")}}}})
-        page = resp.get("opc-next-page")
-        if not page:
-            break
-        time.sleep(1.5)  # stay under the free-tier request rate
-    json.dump({"data": {"results": results}}, open(out_path, "w"))
-    return len(results)
+    # Fetch in 1-h slices and stream to disk: a 24-h run has ~1M records, and one failed page must not lose the rest.
+    n = 0
+    with open(out_path, "w") as f:
+        f.write('{"data": {"results": [')
+        a, t1 = int(t0), int(t1) + 1          # whole seconds: slice boundaries format identically (iso drops fractions)
+        while a < t1:
+            b = min(a + 3600, t1)
+            page = None
+            while True:
+                args = ["logging-search", "search-logs", "--search-query", query, "--time-start", iso(a),
+                        "--time-end", iso(b), "--limit", "1000"]
+                if page:
+                    args += ["--page", page]
+                resp = oci_json(args, attempts=6)
+                for it in resp.get("data", {}).get("results", []):
+                    lc = it.get("data", {}).get("logContent", {})
+                    d = {k: lc.get("data", {}).get(k) for k in ("action", "bytesOut", "destinationAddress",
+                         "destinationPort", "endTime", "packets", "protocol", "sourceAddress", "sourcePort",
+                         "startTime", "status")}
+                    f.write((", " if n else "") + json.dumps({"data": {"logContent": {"data": d, "oracle": {
+                        "ingestedtime": lc.get("oracle", {}).get("ingestedtime")}}}}))
+                    n += 1
+                page = resp.get("opc-next-page")
+                if not page:
+                    break
+                time.sleep(1.5)  # stay under the free-tier request rate
+            if t1 - int(t0) > 7200:
+                print(f"[{time.strftime('%H:%M:%S')}]   flow logs fetched up to {time.strftime('%H:%M', time.localtime(b))}: "
+                      f"{n} records", flush=True)
+            a = b
+        f.write("]}}")
+    return n
 
 
 def fetch_audit(t0, t1, out_dir):
