@@ -121,3 +121,7 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - 2026-11-29: Batch C runs N3 seeds 11-13 failed at revert: the on-prem VPN restart exceeded the runner's 60-s SSH limit,
   before the run's results were written. The limit for that step is now 240 s; the three runs are repeated at the end
   of the queue (after Batch C2, whose N3 runs use the fixed runner). Planned laptop reboot before Batch D.
+- 2026-11-29 15:00: after the planned laptop reboot, VPN tunnel 2 (to 198.51.100.12) did not re-establish: the Oracle end
+  answers IKE_SA_INIT with NO_PROPOSAL_CHOSEN although both ends are configured for IKEv2. Tunnel 1 is up with BGP
+  established (3 prefixes) and on-prem reachability was confirmed (HTTP 200 from app to 192.168.50.10). Runs from Batch D
+  onwards use the single tunnel; the detector does not observe the VPN tunnels, only the hub-spoke routing and appliances.
