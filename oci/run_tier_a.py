@@ -44,10 +44,10 @@ def _split(host):
     return host, None
 
 
-def ssh(key, host, command, check=True):
+def ssh(key, host, command, check=True, timeout=60):
     h, port = _split(host)
     return run(["ssh", "-n", "-i", key, "-o", "StrictHostKeyChecking=accept-new", "-o", "ConnectTimeout=15"]
-               + (["-p", port] if port else []) + [h, command], check, timeout=60)
+               + (["-p", port] if port else []) + [h, command], check, timeout=timeout)
 
 
 def scp_from(key, host, remote, local):
@@ -205,7 +205,9 @@ def hook_off(key, scenario, rid):
     elif scenario == "N2":
         ssh(key, E["DB_SSH"], "sudo systemctl start ig-servers")
     elif scenario == "N3":
-        ssh(key, E["ONPREM_SSH"], "sudo systemctl start ipsec; sleep 25; sudo systemctl restart onprem-lan", check=False)
+        # tunnel re-establishment plus the LAN service restart can take well over a minute
+        ssh(key, E["ONPREM_SSH"], "sudo systemctl start ipsec; sleep 25; sudo systemctl restart onprem-lan", check=False,
+            timeout=240)
     elif scenario == "N4":
         ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/deny ~/runs/{rid}/flags/spike ~/runs/{rid}/flags/idle")
 

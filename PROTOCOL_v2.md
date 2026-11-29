@@ -118,3 +118,6 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - 2026-11-29 02:36: the queue could not write its log file (inside a synced OneDrive folder); each step's runner was
   terminated within a second of starting, leaving six empty run folders (moved to runs_oci_failed, listed in the manifest).
   No route changes or captures took place. The queue was restarted at 06:42 with its log outside OneDrive.
+- 2026-11-29: Batch C runs N3 seeds 11-13 failed at revert: the on-prem VPN restart exceeded the runner's 60-s SSH limit,
+  before the run's results were written. The limit for that step is now 240 s; the three runs are repeated at the end
+  of the queue (after Batch C2, whose N3 runs use the fixed runner). Planned laptop reboot before Batch D.
