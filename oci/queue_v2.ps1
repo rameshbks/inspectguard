@@ -1,6 +1,7 @@
 # Protocol-v2 run queue: waits until no other runner is active, then runs the remaining batches in a fixed order.
 # Usage (from the inspectguard folder):  powershell -ExecutionPolicy Bypass -File oci\queue_v2.ps1 -Key $K
-param([Parameter(Mandatory = $true)][string]$Key)
+param([Parameter(Mandatory = $true)][string]$Key, [int]$From = 1)
+# -From N skips the first N-1 steps (1 = S3 rerun, 2 = Batch C, 3 = Batch D, 4 = Batch E, 5 = Batch B2, 6 = Batch C2)
 $ErrorActionPreference = "Continue"
 if (-not (Test-Path $Key)) { Write-Host "Key file not found: '$Key'. Set `$K to your private key path first."; exit 1 }
 $env:PYTHONUNBUFFERED = "1"
@@ -24,7 +25,7 @@ while (Other-Runner) {
     Write-Host "$(Get-Date -Format HH:mm) another run_tier_a.py is running; waiting..."
     Start-Sleep 120
 }
-foreach ($s in $steps) {
+foreach ($s in $steps[($From - 1)..($steps.Count - 1)]) {
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== START $($s[0]) $($s[1] -join ' ')" | Log
     python oci\run_tier_a.py @common @($s[1]) 2>&1 | ForEach-Object { "$_" } | Log
     "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== END $($s[0])" | Log
