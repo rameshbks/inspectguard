@@ -4,7 +4,9 @@ param([Parameter(Mandatory = $true)][string]$Key)
 $ErrorActionPreference = "Continue"
 if (-not (Test-Path $Key)) { Write-Host "Key file not found: '$Key'. Set `$K to your private key path first."; exit 1 }
 $env:PYTHONUNBUFFERED = "1"
-$log = "runs_oci\queue_log.txt"
+$log = "D:\ig\queue_log.txt"      # outside OneDrive: a file OneDrive is syncing can be locked
+New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null
+function Log { process { $_; try { Add-Content -Path $log -Value $_ -ErrorAction Stop } catch { } } }
 $common = @("--env", "oci\env.rameshbks", "--key", $Key, "--db2", "192.168.50.10", "--gt")
 $steps = @(
     @("S3 seed 15 rerun",  @("--batch", "S3", "--seeds", "15")),
@@ -23,8 +25,8 @@ while (Other-Runner) {
     Start-Sleep 120
 }
 foreach ($s in $steps) {
-    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== START $($s[0]) $($s[1] -join ' ')" | Tee-Object -Append $log
-    python oci\run_tier_a.py @common @($s[1]) 2>&1 | Tee-Object -Append $log
-    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== END $($s[0])" | Tee-Object -Append $log
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== START $($s[0]) $($s[1] -join ' ')" | Log
+    python oci\run_tier_a.py @common @($s[1]) 2>&1 | ForEach-Object { "$_" } | Log
+    "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== END $($s[0])" | Log
 }
-"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== QUEUE DONE" | Tee-Object -Append $log
+"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ==== QUEUE DONE" | Log
