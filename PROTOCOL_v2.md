@@ -109,7 +109,11 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   (8 runs). Every extension run is reported with the original batches, pooled and separately; none is dropped on its result.
   Run order is fixed in `oci/queue_v2.ps1`.
 - 2026-11-28 18:54: operator error. The queue script was started while Batch B was running (its lock check did not see the
-  running batch). Its run-start cleanup ran while Batch B was waiting for the flow logs of S6p05 seed 11, after that run's
-  collection had ended, so no Batch B data was affected; Batch B's next run-start cleanup removed the queue's processes.
+  running batch). It started 1.5 min into the setup of Batch B run S6p10 seed 11, but was given a
+  wrong key path, so it could not log in to any host; its only action was setting the (already healthy) routes. S6p10 seed 11
+  is checked for gaps in its captures, logs and traffic before use and discarded if any is found.
   The queue's S3 seed 15 attempt is discarded (listed in the manifest). The queue now waits for any running runner process
   and checks the key file before starting.
+- 2026-11-29 02:36: the queue could not write its log file (inside a synced OneDrive folder); each step's runner was
+  terminated within a second of starting, leaving six empty run folders (moved to runs_oci_failed, listed in the manifest).
+  No route changes or captures took place. The queue was restarted at 06:42 with its log outside OneDrive.
