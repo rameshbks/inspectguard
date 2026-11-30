@@ -125,3 +125,11 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   answers IKE_SA_INIT with NO_PROPOSAL_CHOSEN although both ends are configured for IKEv2. Tunnel 1 is up with BGP
   established (3 prefixes) and on-prem reachability was confirmed (HTTP 200 from app to 192.168.50.10). Runs from Batch D
   onwards use the single tunnel; the detector does not observe the VPN tunnels, only the hub-spoke routing and appliances.
+  Packet captures show that all on-prem traffic used tunnel 1 (vti1) in every Batch A-C run as well, so the data path is
+  unchanged.
+- 2026-11-29, Batch C result against Sec. 6: the expectation "N1 (synchronized failover) should produce no alerts" was not met.
+  Packet ground truth shows each N1 failover and failback breaks 34-84 connections per pair for 9-35 s (12 episodes in
+  3 runs). State sync worked on the receiving appliance (0 invalid drops there, vs 80-120 in S3); the drops occur on the
+  other appliance during route propagation, when part of the traffic still reaches it. v2.1 alerted on all 12 episodes and
+  nowhere else. These alerts are reported as detections of packet-confirmed continuity violations, and also listed
+  separately as "alerts during a planned failover" against the original expectation.
