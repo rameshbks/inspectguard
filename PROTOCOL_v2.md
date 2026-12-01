@@ -133,3 +133,6 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   other appliance during route propagation, when part of the traffic still reaches it. v2.1 alerted on all 12 episodes and
   nowhere else. These alerts are reported as detections of packet-confirmed continuity violations, and also listed
   separately as "alerts during a planned failover" against the original expectation.
+- 2026-11-30 20:10-21:44: the on-prem VM stopped answering SSH and the laptop slept for about 75 min; Batch E runs S3-S5 seed 16
+  and S1-S5 seed 17 failed at setup (no injection, nothing written beyond setup) and are repeated. S1 and S2 seed 16 completed
+  normally before the fault.
