@@ -136,3 +136,7 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
 - 2026-11-30 20:10-21:44: the on-prem VM stopped answering SSH and the laptop slept for about 75 min; Batch E runs S3-S5 seed 16
   and S1-S5 seed 17 failed at setup (no injection, nothing written beyond setup) and are repeated. S1 and S2 seed 16 completed
   normally before the fault.
+- 2026-12-01, analysis finding (no change to detector): the conn_new counter (ct state new ct original packets 1) does not
+  exclude retransmitted SYNs of connections whose replies never return through the appliance. In S2 it counted 4,870 for
+  2,433 logged connections, lowering log completeness to about 0.49 (degraded). In healthy operation completeness stayed
+  >= 0.948 over 24 h. Reported as a limitation.

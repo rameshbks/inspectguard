@@ -75,7 +75,7 @@ def one(args):
     import json
     t0 = json.load(open(os.path.join(run, "meta.json")))["t_start"]
     df, _ = causal.build(run, drop_fn=None if kind == "none" else make_drop(kind, val, seed, t0))
-    df["y"] = guard_band(df, os.path.dirname(run), 60.0)
+    df["y"] = guard_band(df, os.path.dirname(run), 60.0, loader=causal.load_meta_v2)   # packet ground truth, as df.label
     df["V2"] = causal.rule_v2(df)[2]
     df["V21"] = causal.rule_v21(df)[2]
     df["B4"] = causal.rule(df, adj=False)
@@ -106,7 +106,9 @@ def main():
             per = []
             for rep, h in g.groupby("rep"):
                 sc = {s: f1(x, det) for s, x in h[~h.scenario.str.startswith(("B0", "N"))].groupby("scenario")}
-                b0 = h[(h.scenario == "B0") & (~h.degraded)]    # alerts in degraded windows are reported as degraded
+                # benign windows of every run (no packet-level violation on the pair, outside the guard band);
+                # alerts in degraded windows are reported as degraded, not as false alarms
+                b0 = h[(h.y == 0) & (~h.degraded)]
                 fa = b0[det].sum() / (len(b0) / 60) if len(b0) else np.nan
                 per.append((min(sc.values()) if sc else np.nan, fa))
             mins, fas = zip(*per)
