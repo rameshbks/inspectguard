@@ -4,12 +4,22 @@
 set -u
 # write into the login user's home even when run with sudo, so scp as that user can fetch the files
 U=${SUDO_USER:-$USER}; OUT=$(getent passwd "$U" | cut -d: -f6)/runs/$1; mkdir -p "$OUT"; chown "$U" "$OUT" "$(dirname "$OUT")"; H=$(hostname)
-conntrack -E -e NEW,UPDATE,DESTROY -o timestamp,extended,id > "$OUT/fw_$H.log" 2>/dev/null &
+# session events; a sidecar records when each event reached the collector (arrival time vs kernel timestamp, P0-05)
+conntrack -E -e NEW,UPDATE,DESTROY -o timestamp,extended,id 2>/dev/null | python3 -u -c '
+import sys, time
+fw, ar = open(sys.argv[1], "w", buffering=1), open(sys.argv[2], "w", buffering=1)
+for line in sys.stdin:
+    fw.write(line)
+    ar.write("%.3f %s\n" % (time.time(), line[1:line.find("]")] if line.startswith("[") else "-"))
+' "$OUT/fw_$H.log" "$OUT/arrival_$H.txt" &
 CT=$!
 # policy denies (N4) are logged by nftables to the kernel log; keep them so denied sessions count as inspected
 journalctl -k -f -n 0 -o short-unix 2>/dev/null | grep --line-buffered 'IG-DENY' > "$OUT/deny_$H.log" &
 DJ=$!
-trap 'kill $CT $DJ 2>/dev/null; pkill -P $$ journalctl 2>/dev/null; chown -R "$U" "$OUT"; exit 0' INT TERM
+# v3 ground-truth evidence only (never read by the detector): invalid-state drops of policy pairs
+journalctl -k -f -n 0 -o short-unix 2>/dev/null | grep --line-buffered 'IG-INV' > "$OUT/inv_$H.log" &
+IJ=$!
+trap 'kill $CT $DJ $IJ 2>/dev/null; pkill -P $$ conntrack 2>/dev/null; pkill -P $$ journalctl 2>/dev/null; chown -R "$U" "$OUT"; exit 0' INT TERM
 while true; do
   python3 - "$H" >> "$OUT/counters_$H.jsonl" <<'EOF'
 import json, subprocess, sys, time

@@ -180,7 +180,8 @@ def counter_series(run_dir):
     def get(field):
         return np.array([sum(r.get(n, {}).get(field, 0) for n in ("nva1", "nva2")) for r in rows])
     present = {k for r in rows[:5] for n in ("nva1", "nva2") for k in r.get(n, {})}
-    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem")
+    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem",
+                                   "cn_app_db", "cn_app_onprem")
                if f in present or f in ("invalid_drop", "allowed_new")}
 
 
@@ -195,15 +196,38 @@ def delta(t, v, a, b, now):
 
 
 # ---------------------------------------------------------------- build
-def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None):
+def _pair_of(key):
+    return PAIR_NAME.get((zone(key[0]), zone(key[1])))
+
+
+def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None, emulate_unique=False):
+    """emulate_unique: for runs recorded before protocol v3 (no per-pair unique counter), emulate the counter from the
+    complete firewall log BEFORE any replay degradation (in healthy recorded runs the log is complete). Only for replay
+    studies; never used on v3 runs."""
     meta = load_meta_v2(run_dir)
     flows = flow_sessions(run_dir, spoke_cidr)
     fw = []
     for n in ("nva1", "nva2"):
         fw += fw_sessions(os.path.join(run_dir, f"fw_{n}.log"), n)
+    denies = deny_sessions(run_dir)
+    emu = defaultdict(list)
+    if emulate_unique:
+        for x in fw + denies:
+            p = _pair_of(x["key"])
+            if p and not x["pre_existing"]:
+                emu[p].append(x["t_new"])
+        for p in emu:
+            emu[p].sort()
     if drop_fn:
         flows, fw = drop_fn(flows, fw)
-    fw += deny_sessions(run_dir)
+    fw += denies
+    logged_by_pair = defaultdict(list)          # forwarded or denied NEW events per pair (v3 completeness numerator)
+    for x in fw:
+        p = _pair_of(x["key"])
+        if p and not x["pre_existing"]:
+            logged_by_pair[p].append(x["t_new"])
+    for p in logged_by_pair:
+        logged_by_pair[p].sort()
     matcher = Matcher(fw)
     fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and s["fw"] != "deny"
                      and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
@@ -248,6 +272,17 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             last_share = share if share is not None else last_share
             degraded = (drops is None) or (kappa is not None and kappa < MIN_COMPLETENESS)
             cov_adj = None if cov is None else (min(1.0, cov / kappa) if kappa and kappa >= MIN_COMPLETENESS else cov)
+            # ---- protocol v3: per-pair completeness from the unique per-pair counter
+            lp = logged_by_pair.get(pair, [])
+            L_p = bisect_left(lp, w1) - bisect_left(lp, w0)
+            cname = "cn_" + pair.replace(">", "_")
+            if cname in cv:
+                N_p = delta(ct, cv[cname], w0, w1, T)
+            elif emulate_unique:
+                ep = emu.get(pair, [])
+                N_p = bisect_left(ep, w1) - bisect_left(ep, w0) if ct[-1] >= w1 - 5 else None
+            else:
+                N_p = None
             rows.append(dict(
                 run=meta["run_id"], scenario=meta["scenario"], seed=meta["seed"], kind=meta["kind"], pair=pair,
                 t=w0, decision_t=T, n_new=n, matched=matched,
@@ -258,6 +293,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 nva2_share=share if share is not None else 0.0, share_shift=shift,
                 invalid_drops=0 if drops is None else drops,
                 invalid_drops_pair=0 if drops_pair is None else drops_pair, degraded=degraded,
+                logged_pair=L_p, counter_pair=np.nan if N_p is None else N_p, drops_missing=drops_pair is None,
                 label=label(meta, pair, w0, w1)))
     return pd.DataFrame(rows), meta
 
@@ -309,6 +345,48 @@ def rule_v21(df):
     way = (~df.no_evidence) & (wilson_upper(df.coverage_adj, df.n_new) < 0.95)
     cont = (drops > 100) | ((df.halfopen_bypass_frac > 0.2) & (drops > 20)) | ((df.share_shift > 0.3) & (drops > 20))
     return way.values.astype(int), cont.values.astype(int), (way | cont).values.astype(int)
+
+
+def kappa_pair(df):
+    """Per-pair log completeness L_p / N_p from the unique per-pair counter; 1 when the counter saw nothing (no log-loss
+    evidence is possible then), NaN when the counter is missing."""
+    N, L = df.counter_pair.astype(float), df.logged_pair.astype(float)
+    k = np.where(N > 0, np.minimum(1.0, L / np.maximum(N, 1)), 1.0)
+    return pd.Series(np.where(np.isnan(N), np.nan, k), index=df.index)
+
+
+def waypoint_upper_v3(df, z=Z_ONE_SIDED):
+    """Upper confidence bound of corrected coverage C~ = C / kappa_p.
+    Sampling term: Wilson bound with the n flow sessions (as in v2.1). Log-loss term (delta method): with log retention
+    kappa, the relative variance of m/n and of kappa-hat are about (1-kappa)/m and (1-kappa)/L; their covariance is
+    positive (the same lost log lines reduce both), so omitting it makes the bound conservative. The term vanishes when
+    the log is complete (kappa = 1), where v3 reduces exactly to v2.1."""
+    k = kappa_pair(df)
+    n = df.n_new.astype(float); m = df.matched.astype(float); L = df.logged_pair.astype(float)
+    C = np.where(n > 0, m / np.maximum(n, 1), 1.0)
+    Ct = np.where(k > 0, C / np.where(k > 0, k, 1), C)
+    base = wilson_upper(np.minimum(Ct, 1.0), n, z)
+    extra = z * Ct * np.sqrt(np.clip(1 - k, 0, 1) * (1 / np.maximum(m, 1) + 1 / np.maximum(L, 1)))
+    return pd.Series(base + np.nan_to_num(extra), index=df.index), pd.Series(Ct, index=df.index), k
+
+
+def rule_v3(df):
+    """Protocol v3 verdict per window and pair: 'no_traffic', 'healthy', 'violation' or 'degraded'.
+    waypoint:   upper bound (waypoint_upper_v3) below 0.95, given at least one flow session
+    continuity: as v2.1, but the reply-bypass and share-shift terms are used only when kappa_p >= 0.5
+    degraded:   per-pair unique counter or pair drop counter missing, or kappa_p < 0.5; alerts there are shown as
+                'degraded' (not counted as detections or false alarms)."""
+    ub, Ct, k = waypoint_upper_v3(df)
+    D = df.invalid_drops_pair
+    okk = (k >= MIN_COMPLETENESS).fillna(False)
+    way = (df.n_new > 0) & (ub < 0.95) & k.notna()
+    cont = (D > 100) | (okk & (df.halfopen_bypass_frac > 0.2) & (D > 20)) | (okk & (df.share_shift > 0.3) & (D > 20))
+    degraded = k.isna() | (k < MIN_COMPLETENESS).fillna(True) | df.get("drops_missing", False)
+    alert = way | cont
+    state = np.where(alert & ~degraded, "violation", np.where(degraded, "degraded",
+                     np.where((df.n_new == 0) & (D == 0), "no_traffic", "healthy")))
+    return (way.values.astype(int), cont.values.astype(int), (alert & ~degraded).values.astype(int),
+            alert.values.astype(int), state, ub.values, Ct.values, k.values)
 
 
 def properties(df):

@@ -187,6 +187,8 @@ def hook_on(key, scenario, rid):
         ssh(key, E["ONPREM_SSH"], "sudo ipsec stop")
     elif scenario == "N4":
         ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/deny")
+    elif scenario == "S7":   # pause new connections; persistent sessions keep running across the bypass
+        ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/idle")
 
 
 def hook_mid(key, scenario, rid, frac):
@@ -204,6 +206,8 @@ def hook_off(key, scenario, rid):
         ssh(key, E["NVA1_SSH"], "sudo conntrackd -n; sleep 2; sudo conntrackd -c", check=False)
     elif scenario == "N2":
         ssh(key, E["DB_SSH"], "sudo systemctl start ig-servers")
+    elif scenario == "S7":
+        ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/idle", check=False)
     elif scenario == "N3":
         # tunnel re-establishment plus the LAN service restart can take well over a minute
         ssh(key, E["ONPREM_SSH"], "sudo systemctl start ipsec; sleep 25; sudo systemctl restart onprem-lan", check=False,
@@ -233,6 +237,15 @@ def one_run(a, scenario, seed):
             ssh(key, host, f"sudo ip addr replace {ip}/24 dev $(ip route show default | cut -d' ' -f5)", check=False)
     inject.apply("healthy")
     print(f"[{time.strftime('%H:%M:%S')}] healthy routes set")
+    if a.protocol == "v3":   # push the current collector and capture scripts, so every VM runs the frozen v3 version
+        here = os.path.dirname(os.path.abspath(__file__))
+        for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+            scp_to(key, host, os.path.join(here, "nva_collect.sh"), "nva_collect.sh")
+        for host, _, _ in gt_hosts():
+            scp_to(key, host, os.path.join(here, "gt_capture.sh"), "gt_capture.sh")
+        for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+            if "cn_app_db" not in ssh(key, host, "sudo nft list counters", check=False).stdout:
+                raise RuntimeError(f"{host} lacks the v3 counters: run 'sudo bash nva_setup_v3.sh <peer IP>' there first")
     time.sleep(20)
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
         print(f"[{time.strftime('%H:%M:%S')}] starting firewall collector on {host}")
@@ -260,7 +273,7 @@ def one_run(a, scenario, seed):
         raise RuntimeError("traffic generator did not start on app")
     t_start = time.time()
     meta = dict(run_id=rid, scenario=scenario, seed=seed, tier="A", duration=a.duration, t_start=t_start,
-                events=[], violations=[], partial=partial, protocol="v2" if a.gt else "v1",
+                events=[], violations=[], partial=partial, protocol=(a.protocol if a.gt else "v1"),
                 kind="benign" if scenario == "B0" else inject.META[scenario_key][0])
     if scenario == "B0":
         for _ in range(3):
@@ -305,11 +318,22 @@ def one_run(a, scenario, seed):
         scp_from(key, host, f"runs/{rid}/fw_*.log", os.path.join(out, f"fw_nva{n}.log"))
         scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
         scp_from(key, host, f"runs/{rid}/deny_*.log", os.path.join(out, f"deny_nva{n}.log"))
+        if a.protocol == "v3":   # ground-truth evidence and collector arrival times (never detector inputs)
+            for pat, name in (("inv_*.log", f"inv_nva{n}.log"), ("arrival_*.txt", f"arrival_nva{n}.txt")):
+                try:
+                    scp_from(key, host, f"runs/{rid}/{pat}", os.path.join(out, name))
+                except Exception as e:
+                    print(f"[{time.strftime('%H:%M:%S')}]   warning: {pat} from nva{n} not copied ({str(e)[:80]})", flush=True)
     scp_from(key, E["APP_SSH"], f"runs/{rid}/client.jsonl", os.path.join(out, "client.jsonl"))
     if a.gt:
         for host, role, name in gt_hosts():
             ssh(key, host, f"sudo chown -R $(id -un) ~/runs/{rid} 2>/dev/null", check=False)
             scp_from(key, host, f"runs/{rid}/gt_*.log", os.path.join(out, f"gt_{name}.log"))
+            if a.protocol == "v3":
+                try:
+                    scp_from(key, host, f"runs/{rid}/gtstats_*.txt", os.path.join(out, f"gtstats_{name}.txt"))
+                except Exception as e:
+                    print(f"[{time.strftime('%H:%M:%S')}]   warning: capture stats from {name} not copied", flush=True)
     merge_counters(out)
     print(f"[{time.strftime('%H:%M:%S')}] waiting 5 min for flow logs to arrive")
     time.sleep(300)
@@ -350,6 +374,8 @@ def main():
     ap.add_argument("--batch"); ap.add_argument("--seeds", default="1")
     ap.add_argument("--duration", type=float, default=1800)
     ap.add_argument("--warmup", type=float, default=420)
+    ap.add_argument("--protocol", default="v2", choices=["v2", "v3"], help="v3: also copy IG-INV logs, collector "
+                    "arrival times and capture statistics (requires nva_setup_v3.sh and the v3 collector)")
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
     ap.add_argument("--gt", action="store_true", help="protocol v2: run ground-truth packet captures on all hosts")
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
