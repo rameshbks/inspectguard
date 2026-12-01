@@ -140,3 +140,5 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   exclude retransmitted SYNs of connections whose replies never return through the appliance. In S2 it counted 4,870 for
   2,433 logged connections, lowering log completeness to about 0.49 (degraded). In healthy operation completeness stayed
   >= 0.948 over 24 h. Reported as a limitation.
+- 2026-12-01, ledger reconciliation (Draft 2 review P0-06): 20 episodes, not 10, ended before the observation interval and
+  were excluded: 10 in Batch A and 10 in Batch E, all 1-s bursts on app>db at the start of S2/S3 runs. Draft 2 reported 10.

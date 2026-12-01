@@ -200,7 +200,8 @@ def _pair_of(key):
     return PAIR_NAME.get((zone(key[0]), zone(key[1])))
 
 
-def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None, emulate_unique=False):
+def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None, emulate_unique=False,
+          pre_fn=None):
     """emulate_unique: for runs recorded before protocol v3 (no per-pair unique counter), emulate the counter from the
     complete firewall log BEFORE any replay degradation (in healthy recorded runs the log is complete). Only for replay
     studies; never used on v3 runs."""
@@ -210,6 +211,8 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
     for n in ("nva1", "nva2"):
         fw += fw_sessions(os.path.join(run_dir, f"fw_{n}.log"), n)
     denies = deny_sessions(run_dir)
+    if pre_fn:          # replay of a changed REALITY (bypass, volume): applied before the unique counter is emulated
+        flows, fw = pre_fn(flows, fw)
     emu = defaultdict(list)
     if emulate_unique:
         for x in fw + denies:
@@ -356,18 +359,21 @@ def kappa_pair(df):
 
 
 def waypoint_upper_v3(df, z=Z_ONE_SIDED):
-    """Upper confidence bound of corrected coverage C~ = C / kappa_p.
-    Sampling term: Wilson bound with the n flow sessions (as in v2.1). Log-loss term (delta method): with log retention
-    kappa, the relative variance of m/n and of kappa-hat are about (1-kappa)/m and (1-kappa)/L; their covariance is
-    positive (the same lost log lines reduce both), so omitting it makes the bound conservative. The term vanishes when
-    the log is complete (kappa = 1), where v3 reduces exactly to v2.1."""
+    """Upper confidence bound of corrected coverage C~ = C / kappa_p, each ratio within its own time base:
+      C = m / n         flow sessions starting in the window that matched a firewall event (flow-log cohort). Under random
+                        firewall-log loss with retention r, m ~ Bin(n, c r), so the Wilson bound with n trials already
+                        covers the variance that log loss adds;
+      kappa_p = L / N   the pair's logged firewall connections per unique counted connection (firewall cohort).
+    UB = Wilson(C, n) / kappa_p + z * C~ * sqrt((1 - kappa_p) / (kappa_p N))   (delta-method term for the noise in
+    kappa_p; it is zero when the log is complete, where v3 reduces to the v2.1 bound). If the counter saw no connection
+    (N = 0), kappa_p = 1: no log-loss evidence is possible and C itself is the estimate."""
     k = kappa_pair(df)
-    n = df.n_new.astype(float); m = df.matched.astype(float); L = df.logged_pair.astype(float)
+    n = df.n_new.astype(float); m = df.matched.astype(float); N = df.counter_pair.astype(float)
     C = np.where(n > 0, m / np.maximum(n, 1), 1.0)
-    Ct = np.where(k > 0, C / np.where(k > 0, k, 1), C)
-    base = wilson_upper(np.minimum(Ct, 1.0), n, z)
-    extra = z * Ct * np.sqrt(np.clip(1 - k, 0, 1) * (1 / np.maximum(m, 1) + 1 / np.maximum(L, 1)))
-    return pd.Series(base + np.nan_to_num(extra), index=df.index), pd.Series(Ct, index=df.index), k
+    kk = np.where(k > 0, k, np.nan)
+    Ct = C / kk
+    ub = wilson_upper(C, n, z) / kk + z * Ct * np.sqrt(np.clip(1 - kk, 0, 1) / (kk * np.maximum(N, 1)))
+    return pd.Series(ub, index=df.index), pd.Series(Ct, index=df.index), k
 
 
 def rule_v3(df):

@@ -1,4 +1,11 @@
-"""Packet-level ground truth (protocol v2, Sec. 3) from tcpdump captures the detector never reads.
+"""Packet-level ground truth (protocol v2, Sec. 3; v3 additions below) from captures the detector never reads.
+
+v3 (Draft 2 review P0-03, P0-04), used when the files exist:
+  - established-session waypoint: a port-5432 data segment delivered to an endpoint (app, db, on-prem) that no appliance
+    received within +-1 s is a waypoint violation of that connection, even without a new SYN;
+  - continuity cause: a dropped packet (received by an appliance, not forwarded) is CONFIRMED state loss only if that
+    appliance's kernel also logged an invalid-state drop (IG-INV, inv_<nva>.log) for the connection within +-2 s.
+    Continuity episodes are then built from confirmed connections only; unconfirmed drops are reported separately.
 
 Inputs in a run folder: gt_nva1.log, gt_nva2.log (fw role), gt_app.log, gt_db.log, gt_onprem.log (endpoint role).
 Output: gt_episodes.json with per-pair waypoint and continuity episodes, plus per-connection evidence counts.
@@ -46,7 +53,38 @@ def pair_of(client, server):
     return None
 
 
+INV = re.compile(r"^(\d+\.\d+)\s.*IG-INV .*?SRC=(\S+) DST=(\S+) .*?PROTO=TCP SPT=(\d+) DPT=(\d+)")
+PSH_TOL = 1.0
+INV_TOL = 2.0
+
+
+def inv_evidence(run_dir):
+    """{nva: {conn key: [times]}} of kernel invalid-state drops, or None when no v3 evidence files exist."""
+    out, found = {}, False
+    for n in ("nva1", "nva2"):
+        p = os.path.join(run_dir, f"inv_{n}.log")
+        d = defaultdict(list)
+        if os.path.exists(p):
+            found = True
+            for line in open(p, errors="replace"):
+                m = INV.match(line)
+                if not m:
+                    continue
+                t, src, dst, sp, dp = float(m.group(1)), m.group(2), m.group(3), int(m.group(4)), int(m.group(5))
+                key = (src, sp, dst, dp) if src.startswith(APP_NET) else (dst, dp, src, sp)
+                d[key].append(t)
+        out[n] = d
+    return out if found else None
+
+
+def _near(ts, t, tol):
+    from bisect import bisect_left
+    i = bisect_left(ts, t - tol)
+    return i < len(ts) and ts[i] <= t + tol
+
+
 def analyse(run_dir):
+    inv = inv_evidence(run_dir)
     # conn key = (client ip, client port, server ip, server port); value = list of attempts (SYN time groups)
     seen = defaultdict(lambda: defaultdict(list))   # key -> (where, kind) -> [(t, direction, ttl)]
     for name in ("nva1", "nva2", "app", "db", "onprem"):
@@ -89,8 +127,19 @@ def analyse(run_dir):
             sa_delivered = bool(got("app", "synack"))
             # waypoint: a packet reached its endpoint although no appliance saw it
             way = (syn_delivered and not fw_syn) or (sa_delivered and not fw_sa)
+            t_way = g[0] if way else None
+            # v3: established-session data segments delivered with no appliance having received them (+-1 s)
+            ep_psh = sorted(x[0] for w_ in (dst_ep, "app") for x in got(w_, "psh", "In"))
+            if ep_psh:
+                fw_psh = sorted(x[0] for n in ("nva1", "nva2") for x in got(n, "psh", "In"))
+                unseen = [t for t in ep_psh if not _near(fw_psh, t, PSH_TOL)]
+                if len(unseen) >= 2:          # a single unmatched segment can be capture jitter
+                    way = True
+                    t_way = min(t_way, unseen[0]) if t_way is not None else unseen[0]
             # continuity: some appliance received a packet of this connection and did not forward it
-            cont_sa = any(got(n, "synack", "In") and not got(n, "synack", "Out") for n in fw_sa - fw_syn)
+            drops = [(n, got(n, "synack", "In")[0][0]) for n in fw_sa - fw_syn
+                     if got(n, "synack", "In") and not got(n, "synack", "Out")]
+            cont_sa = bool(drops)
             first_fw = min(fw_syn, key=lambda n: got(n, "syn", "In")[0][0]) if fw_syn else None
             cont_psh = False
             if first_fw:
@@ -100,18 +149,33 @@ def analyse(run_dir):
                     pin, pout = got(n, "psh", "In"), got(n, "psh", "Out")
                     if pin and len(pout) < len(pin):
                         cont_psh = True
+                        outs = sorted(x[0] for x in pout)
+                        lost = [x[0] for x in pin if not _near(outs, x[0], 0.5)]
+                        drops.append((n, lost[0] if lost else pin[0][0]))
             ttl_dst = [x[2] for x in got(dst_ep, "syn")]
-            conns.append(dict(pair=pair_of(key[0], key[2]), t=g[0], waypoint=bool(way), continuity=bool(cont_sa or cont_psh),
+            cont = bool(cont_sa or cont_psh)
+            if not cont or inv is None:
+                cause = "n/a" if inv is None else ""
+            else:
+                cause = "confirmed" if any(_near(sorted(inv[n].get(key, [])), t, INV_TOL) for n, t in drops) \
+                    else "unconfirmed"
+            conns.append(dict(pair=pair_of(key[0], key[2]), t=g[0], t_way=t_way, cause=cause,
+                              waypoint=bool(way), continuity=cont,
                               fw=first_fw or "", ttl_dst=ttl_dst[0] if ttl_dst else None,
                               t_psh=min([x[0] for n in ("nva1", "nva2") for x in got(n, "psh", "In")], default=None)))
     return conns
 
 
-def episodes(conns, prop):
+def episodes(conns, prop, cause=None):
+    """cause: None = all violating connections; 'confirmed' / 'unconfirmed' = continuity connections of that cause."""
     out = []
     for pair in sorted({c["pair"] for c in conns}):
-        ts = sorted((c["t_psh"] if (prop == "continuity" and c["t_psh"] and c["t_psh"] > c["t"]) else c["t"])
-                    for c in conns if c["pair"] == pair and c[prop])
+        def tt(c):
+            if prop == "waypoint":
+                return c.get("t_way") or c["t"]
+            return c["t_psh"] if (c["t_psh"] and c["t_psh"] > c["t"]) else c["t"]
+        ts = sorted(tt(c) for c in conns if c["pair"] == pair and c[prop]
+                    and (cause is None or c.get("cause") == cause))
         cur = []
         for t in ts:
             if cur and t - cur[-1] > MERGE_GAP:
@@ -141,11 +205,35 @@ def ttl_check(conns):
     return agree / total if total else None
 
 
+def capture_stats(run_dir):
+    """tcpdump 'packets dropped by kernel' per host (v3 gtstats files)."""
+    out = {}
+    for n in ("nva1", "nva2", "app", "db", "onprem"):
+        p = os.path.join(run_dir, f"gtstats_{n}.txt")
+        if os.path.exists(p):
+            m = re.search(r"(\d+) packets? dropped by kernel", open(p, errors="replace").read())
+            out[n] = int(m.group(1)) if m else None
+    return out
+
+
 def main(run_dir):
     conns = analyse(run_dir)
-    eps = episodes(conns, "waypoint") + episodes(conns, "continuity")
-    res = dict(episodes=eps, connections=len(conns), waypoint_conns=sum(c["waypoint"] for c in conns),
-               continuity_conns=sum(c["continuity"] for c in conns), ttl_agreement=ttl_check(conns))
+    v3 = any(c["cause"] in ("confirmed", "unconfirmed", "") for c in conns) and \
+        any(os.path.exists(os.path.join(run_dir, f"inv_{n}.log")) for n in ("nva1", "nva2"))
+    if v3:      # continuity ground truth = confirmed state loss only; unconfirmed drops reported separately
+        eps = episodes(conns, "waypoint") + episodes(conns, "continuity", cause="confirmed")
+        unconf = episodes(conns, "continuity", cause="unconfirmed")
+    else:
+        eps = episodes(conns, "waypoint") + episodes(conns, "continuity")
+        unconf = []
+    res = dict(episodes=eps, unconfirmed_continuity_episodes=unconf, connections=len(conns),
+               waypoint_conns=sum(c["waypoint"] for c in conns),
+               waypoint_established_conns=sum(bool(c["waypoint"] and c.get("t_way") and c["t_way"] > c["t"] + 1)
+                                              for c in conns),
+               continuity_conns=sum(c["continuity"] for c in conns),
+               continuity_confirmed=sum(c["cause"] == "confirmed" for c in conns),
+               continuity_unconfirmed=sum(c["cause"] == "unconfirmed" for c in conns),
+               capture_drops=capture_stats(run_dir), ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
     json.dump(res, open(os.path.join(run_dir, "gt_episodes.json"), "w"), indent=1)
     return res
 
@@ -153,4 +241,5 @@ def main(run_dir):
 if __name__ == "__main__":
     for d in sys.argv[1:]:
         r = main(d)
-        print(d, {k: v for k, v in r.items() if k != "episodes"}, f"{len(r['episodes'])} episodes")
+        print(d, {k: v for k, v in r.items() if k not in ("episodes", "unconfirmed_continuity_episodes")},
+              f"{len(r['episodes'])} episodes")

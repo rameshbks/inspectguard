@@ -1,0 +1,104 @@
+# InspectGuard evaluation protocol v3 (pre-specified 2026-12-01, before any v3 run)
+
+Written after the Draft 2 co-author review (Draft 3 technical rework specification, 1 Dec 2026). It fixes the detector,
+ground truth, run plan, metrics, exclusion rules and expectations for a FRESH validation campaign. The 71 protocol-v2
+held-out runs informed these changes, so for v3 they are development data; they are reported as such, never as v3
+validation. Deviations go in Sec. 8, with dates.
+
+## 1. Changes from v2.1 and why
+| Item | v2.1 | v3 | Review item |
+|---|---|---|---|
+| Connection counter | appliance-wide `conn_new`; counts retransmitted SYNs | per-pair `cn_<pair>`: an nftables dynamic set of 5-tuples (3-min timeout) counts each new connection once, forwarded or denied | P0-01 |
+| Completeness | κ over all pairs | κ_p = L_p / N_p per pair (logged connections of the pair / unique counted connections) | P0-01 |
+| Waypoint bound | Wilson(C̃, n) | Wilson(C, n)/κ_p + z·C̃·sqrt((1−κ_p)/(κ_p N_p)) | P0-02 |
+| Verdict | alert / no alert (+ degraded flag) | explicit state per window and pair: no_traffic, healthy, violation, degraded | P0-02 |
+| Continuity ground truth | ingress without egress | ingress without egress AND a kernel invalid-state drop record (IG-INV) for that connection on that appliance within ±2 s; unconfirmed drops reported separately | P0-03 |
+| Waypoint ground truth | SYN / SYN-ACK delivered without any appliance | also: port-5432 data segments delivered to an endpoint that no appliance received within ±1 s (established sessions) | P0-04 |
+| Timing evidence | kernel timestamps | collector arrival time recorded for every firewall event; capture drop statistics recorded | P0-05, P0-03 |
+
+Unchanged: 60-s windows, decision time = window end + 90 s (λ = 90 s was fixed from DEVELOPMENT data, draft 1: OCI flow-log
+delivery median 51 s, p95 83 s, over 1.24 M records; the v2 held-out runs later confirmed median 51 s, p95 83 s, p99 93 s),
+matching tolerance ±30 s, the continuity rule of v2.1, the episode definition (≥3 violating connections, merged across
+gaps ≤60 s), and the 0.95 coverage threshold.
+
+## 2. Detector v3 (frozen; `pipeline/causal.py`: `build`, `waypoint_upper_v3`, `rule_v3`)
+Per pair p and window w, with telemetry available at decision time t_w:
+- n = flow sessions of p starting in w (accepted records only), m = those matched one-to-one to a firewall NEW or deny event.
+- C = m/n; L_p = logged forwarded-or-denied NEW events of p in w; N_p = increase of `cn_<p>` over w; κ_p = min(1, L_p/N_p)
+  (κ_p = 1 if N_p = 0); C̃ = C/κ_p.
+- Waypoint test: n > 0 and UB < 0.95, UB = Wilson_upper(C, n; z = 2.326)/κ_p + 2.326·C̃·sqrt((1−κ_p)/(κ_p·N_p)).
+- Continuity test: D > 100, or (H′ > 0.2 and D > 20), or (S > 0.3 and D > 20); the H′ and S terms only when κ_p ≥ 0.5.
+- State: **degraded** if `cn_<p>` or the pair drop counter is missing, or κ_p < 0.5; else **violation** if a test fires;
+  else **no_traffic** if n = 0 and D = 0; else **healthy**. An alert in a degraded window is shown to the operator as
+  "telemetry degraded" and counted neither as a detection nor as a false alarm; degraded exposure is reported.
+
+Scope: IPv4 TCP sessions originated in a policy zone; the waypoint test checks sessions that START in a window. It is not
+expected to see an already-established session that is later rerouted while no new sessions start (S7, Sec. 4).
+
+## 3. Ground truth (never a detector input; `pipeline/ground_truth.py`)
+Captures (tcpdump): both NVAs record SYN, SYN-ACK, RST and port-5432 PSH segments in both directions; app, db and on-prem record
+SYN/SYN-ACK headers with TTL and (new) port-5432 PSH segments. NVAs also log every invalid-state drop of a policy pair to the
+kernel log (IG-INV, rate limit 500/s); the detector reads only the drop counters, never this log.
+- Waypoint violation: a SYN or SYN-ACK delivered with no appliance having seen it, or ≥2 data segments of a connection
+  delivered to an endpoint with no appliance receiving them within ±1 s.
+- Continuity violation (confirmed): an appliance received a packet of the connection and did not forward it, AND its kernel
+  logged an invalid-state drop of that connection within ±2 s. Received-not-forwarded without that record = unconfirmed,
+  reported separately (counts and episodes), not used as ground truth.
+- Episode: ≥3 violating connections on a pair, merged across gaps ≤60 s. Episodes outside the observation interval are
+  excluded and listed.
+- Reported per run: TTL agreement, capture drop statistics, confirmed/unconfirmed counts.
+
+## 4. Fresh validation runs (seeds 31+; order fixed in `oci/queue_v3.ps1`)
+| Step | Scenario | Runs |
+|---|---|---|
+| 1 | Pilot: S2, S1 (seed 31) | 2 |
+| 2–3 | S1–S5, seeds 31–35 (S3–S5 seed 31, then all five for 32–35) | 23 (+2 pilot = 25) |
+| 4 | S6 partial bypass 5/10/25/50 %, seeds 31–33 | 12 |
+| 5 | S7 established-session bypass (S4 routes while new connections pause), seeds 31–34 | 4 |
+| 6 | N1 synchronized failover, N3 VPN outage, seeds 31–33 | 6 |
+| 7 | N2 db outage, N4 denies/spike/idle (the idle phase is the healthy persistent-session control), seeds 31–32 | 4 |
+| 8 | B0 benign, 12 h | 1 |
+
+Discard and repeat a run if its injection lands >120 s late, a collector or capture is missing, the v3 counters are absent,
+or the runner reports an error. Every attempt is listed in the manifest. If time runs out, steps are dropped from the END of
+the queue, never selectively, and the omission is reported.
+
+## 5. Metrics (`pipeline/ledger.py --rule v3`, `pipeline/replay3.py`)
+- Episode ledger: generic detection (any alert on the pair overlapping the episode) and property-specific detection, with
+  exact 95% CIs; attribution confusion matrix; run-level success with exact CIs over runs; latency from onset to decision
+  time, detected episodes only, misses listed separately; alerts matching several episodes reported.
+- Exposure: total, eligible benign, non-degraded benign, degraded benign and no-traffic pair-hours, and elapsed hours.
+  False alarms = alerts in non-degraded eligible benign windows; Poisson 95% upper bound, stating its independence assumption.
+- Counter validation: per run and pair, N_p per window against unique SYN 5-tuples seen at NVA ingress in the captures.
+- Arrival delay of firewall events (arrival − kernel timestamp) and of flow logs (ingestion − record end).
+- Replay on the v3 runs: the v2 stress conditions plus pair-selective loss, and the partial-bypass sensitivity matrix.
+  Replay results are labelled as replay.
+- Baselines (route checks, coverage-only, v2.1) on identical episodes.
+
+## 6. Expectations stated before the runs (from the development replay; not targets)
+- S1–S5: generic episode detection similar to v2.1 on the development runs (144/144 for S1–S5; 170/177 including S6, N1).
+- S2: windows should no longer be degraded (development replay with an emulated unique counter: 0 degraded windows).
+- Partial bypass, complete logs (replay, share of violating windows alerted; db pair ~250 sessions/min, on-prem ~90):
+  5 %: under 5 %; 10 %: about 0.75 (db) and 0.45 (on-prem); 25 % and above: 0.98 or more. Not reliably detected below 10 %.
+- Under firewall-log loss the bound widens: 25 % bypass on the db pair is still detected in most windows at 5–20 % loss,
+  10 % mostly is not. With half the log lost, about 40–50 % of windows are degraded.
+- False alarms: none expected in benign windows (replay: 0 at 0–20 % loss for both pairs and all volumes; at most 3 % of
+  windows at 50 % loss and 30 sessions per window).
+- S7: expected to be MISSED by the waypoint test (no new sessions); reported as a scope limit.
+- N1: continuity episodes expected at failover and failback (as on the development runs).
+- N2, N3, N4, B0: no waypoint alerts expected; any alert is reported as a false alarm or explained by ground truth.
+- No result is required to be perfect; failures narrow the claims.
+
+## 7. Development replay (before freezing; v2 held-out runs as development data, emulated unique counter)
+- Ledger replay of all 71 development runs (`res_ledger_v3replay`): 170/177 episodes, 0 false alarms in 102.3 benign
+  pair-hours, 0 degraded windows (v2.1: 108 degraded S2 windows).
+- Sensitivity replay on the 6 N2/N4 runs (`res_replay3c/sensitivity.md`): bypass share 0–100 %, volume 100/35/12 %,
+  firewall-log loss 0/5/20/50 %. A counter inflated x1.5 (retransmitted SYNs) suppresses detection of 25–50 % bypass
+  almost completely, confirming the masking case of review item P0-01; v3's unique counter avoids it.
+- Two estimator variants were tried and rejected on this replay before freezing: (a) a delta-method term that treated
+  matched and logged counts as independent (far too conservative); (b) a product of per-factor Wilson bounds with each
+  factor clipped at 1 (about 2 % false alarms even without loss, because flow-log and firewall time bases differ by up
+  to a minute and the clipping removed their mutual compensation). The frozen bound keeps each ratio in its own time base.
+
+## 8. Deviations
+(none yet)
