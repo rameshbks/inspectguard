@@ -66,14 +66,15 @@ def main():
                 r[f"{crit}_{mode}"] = len(hit) > 0
                 r[f"lat_{crit}_{mode}"] = hit.decision_t.min() - e.onset if len(hit) else np.nan
         rows.append(r)
-    E = pd.DataFrame(rows)
+    E = pd.DataFrame(rows, columns=["run", "scenario", "pair", "prop", "dur", "any_all", "any_strict", "property_all",
+                                    "property_strict", "lat_property_strict"]) if not rows else pd.DataFrame(rows)
     E.to_csv(f"{a.res}/episodes_detail.csv", index=False)
 
     rep = ["# Held-out results (protocol v2.1, packet ground truth)\n",
            f"Runs: {len(runs)}; episodes inside the observation interval: {len(E)} "
-           f"({E.groupby(['scenario', 'prop']).size().to_dict()})\n"]
+           f"({E.groupby(['scenario', 'prop']).size().to_dict() if len(E) else {}})\n"]
     T = []
-    for (s, p), g in list(E.groupby(["scenario", "prop"])) + [(("all", "all"), E)]:
+    for (s, p), g in ([] if E.empty else list(E.groupby(["scenario", "prop"])) + [(("all", "all"), E)]):
         r = dict(scenario=s, property=p, episodes=len(g), median_dur_s=round(g.dur.median()))
         for c in ("any_all", "any_strict", "property_all", "property_strict"):
             k = int(g[c].sum()); lo, hi = cp(k, len(g))
@@ -82,8 +83,9 @@ def main():
         r["latency_med_s"] = round(l.median()) if len(l) else np.nan
         r["latency_max_s"] = round(l.max()) if len(l) else np.nan
         T.append(r)
-    rep.append("## Episode detection (Clopper-Pearson 95% CI); latency = onset -> decision time, property/strict\n\n"
-               + pd.DataFrame(T).to_markdown(index=False) + "\n")
+    if T:
+        rep.append("## Episode detection (Clopper-Pearson 95% CI); latency = onset -> decision time, property/strict\n\n"
+                   + pd.DataFrame(T).to_markdown(index=False) + "\n")
 
     # benign portion of attack runs
     ben = (df.y_noguard == 0) & (df.y == 0)

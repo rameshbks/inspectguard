@@ -169,6 +169,8 @@ def main():
     rows = []
     for d in dets:
         em = episode_metrics(df, ep, d, a.window)
+        if em.empty:            # benign-only run set: no episodes to score
+            continue
         for s, g in em.groupby("scenario"):
             rows.append(dict(detector=d, scenario=s, episodes=len(g), detected=int(g.detected.sum()),
                              median_latency_s=round(g.latency.median(), 0) if g.detected.any() else np.nan,
