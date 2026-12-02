@@ -142,3 +142,7 @@ error. Every attempt, including discarded ones, is listed in `runs_manifest.csv`
   >= 0.948 over 24 h. Reported as a limitation.
 - 2026-12-01, ledger reconciliation (Draft 2 review P0-06): 20 episodes, not 10, ended before the observation interval and
   were excluded: 10 in Batch A and 10 in Batch E, all 1-s bursts on app>db at the start of S2/S3 runs. Draft 2 reported 10.
+- 2026-12-01: Oracle reported a datacenter power issue affecting multiple OCI services in US East (Ashburn) from
+  21:31 UTC (reference fd17d8bc). Flow-log delivery and the audit API failed from then on. Batch B2 seed 15
+  (S6p05, S6p10, S6p25, S6p50), which overlapped the incident, is discarded; seed 14 (4 runs) completed before it.
+  Batch C2 and the v2 reruns are cancelled: the protocol-v3 campaign covers N1-N4 and partial bypass on fresh seeds.
