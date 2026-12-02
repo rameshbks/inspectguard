@@ -137,9 +137,20 @@ def fetch_flowlogs(t0, t1, out_path):
     return n
 
 
-def fetch_audit(t0, t1, out_dir):
-    ev = oci_json(["audit", "event", "list", "--compartment-id", os.environ["COMPARTMENT_OCID"],
-                   "--start-time", iso(t0), "--end-time", iso(t1), "--all"]).get("data", [])
+def fetch_audit(t0, t1, out_dir, required=True):
+    """OCI audit events (route-table changes): a secondary, control-plane reference. With required=False (protocol v3,
+    where packet captures are the ground truth) an audit-API failure is recorded in audit_error.txt and the run goes on;
+    `--fetch` can retrieve the audit log later."""
+    try:
+        ev = oci_json(["audit", "event", "list", "--compartment-id", os.environ["COMPARTMENT_OCID"],
+                       "--start-time", iso(t0), "--end-time", iso(t1), "--all"]).get("data", [])
+    except Exception as e:
+        if required:
+            raise
+        open(os.path.join(out_dir, "audit_error.txt"), "w").write(f"{time.time():.0f} {str(e)[:300]}\n")
+        print(f"[{time.strftime('%H:%M:%S')}]   warning: audit log not available ({str(e)[:60]}); continuing (v3)",
+              flush=True)
+        return
     with open(os.path.join(out_dir, "routes_oci.log"), "w") as f:
         for e in ev:
             name = (e.get("data") or {}).get("event-name") or e.get("event-type", "")
@@ -342,7 +353,7 @@ def one_run(a, scenario, seed):
     from pipeline.oci_flowlogs import convert
     lines = convert(os.path.join(out, "flowlogs.json"), E["APP_CIDR"])
     open(os.path.join(out, "flow_spoke.log"), "w").write("\n".join(lines) + "\n")
-    fetch_audit(t_start - 120, meta["t_end"] + 60, out)
+    fetch_audit(t_start - 120, meta["t_end"] + 60, out, required=(a.protocol != "v3"))
     print(f"[{time.strftime('%H:%M:%S')}] done {rid}: {n} flow-log records, {len(lines)} flow events")
     return out
 
@@ -374,6 +385,8 @@ def main():
     ap.add_argument("--batch"); ap.add_argument("--seeds", default="1")
     ap.add_argument("--duration", type=float, default=1800)
     ap.add_argument("--warmup", type=float, default=420)
+    ap.add_argument("--check-flowlogs", action="store_true", help="count flow-log records of the last 15 minutes "
+                    "(ending 10 minutes ago, to allow for delivery) and exit")
     ap.add_argument("--protocol", default="v2", choices=["v2", "v3"], help="v3: also copy IG-INV logs, collector "
                     "arrival times and capture statistics (requires nva_setup_v3.sh and the v3 collector)")
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
@@ -381,6 +394,24 @@ def main():
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
     a = ap.parse_args()
     load_env(a.env)
+    if a.check_flowlogs:
+        # 60 s of test requests app -> db, then wait for delivery and count the flow-log records of that minute
+        t0 = time.time()
+        print(f"[{time.strftime('%H:%M:%S')}] sending 60 s of test requests from app to db", flush=True)
+        ssh(a.key, E["APP_SSH"], "for i in $(seq 1 120); do curl -s -o /dev/null --max-time 2 "
+            "http://10.0.3.10:8080/; sleep 0.5; done", check=False, timeout=180)
+        t1 = time.time()
+        print(f"[{time.strftime('%H:%M:%S')}] waiting 6 min for flow-log delivery", flush=True)
+        time.sleep(360)
+        tmp = os.path.join(ROOT, "runs_oci", "_flowlog_check.json")
+        os.makedirs(os.path.dirname(tmp), exist_ok=True)
+        try:
+            n = fetch_flowlogs(t0 - 30, t1 + 30, tmp)
+            print(f"[{time.strftime('%H:%M:%S')}] flow-log records for the test minute: {n} "
+                  f"(healthy: a few hundred; 0 = flow logging is still down)")
+        except Exception as e:
+            print(f"[{time.strftime('%H:%M:%S')}] flow-log search failed: {str(e)[:120]} (logging API still down)")
+        return
     if not a.fetch:
         acquire_lock()
     if a.fetch:
