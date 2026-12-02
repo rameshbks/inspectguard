@@ -101,4 +101,9 @@ the queue, never selectively, and the omission is reported.
   to a minute and the clipping removed their mutual compensation). The frozen bound keeps each ratio in its own time base.
 
 ## 8. Deviations
-(none yet)
+- 2026-12-02 13:10, before any v3 run: the OCI Ashburn power incident (Oracle reference fd17d8bc, from 2026-12-01 21:31 UTC)
+  stopped VCN flow-log generation for our subnet; at 13:00 on Dec 2 neither the original flow log nor a newly created one
+  (`app-flowlogs2`, same subnet, category and capture filter; the original had to be deleted to create it) held any record.
+  Because the campaign may have to be shortened, the run ORDER in `oci/queue_v3.ps1` is changed to round-robin (each seed
+  round covers S1-S5, S6, S7, N1-N4), so that truncation from the end keeps every scenario. The run SET is unchanged:
+  25 S1-S5, 12 S6, 4 S7, 3 N1, 3 N3, 2 N2, 2 N4, one 12-h B0. No v3 run is started until a flow-log check returns records.
