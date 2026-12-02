@@ -398,7 +398,7 @@ def main():
         # 60 s of test requests app -> db, then wait for delivery and count the flow-log records of that minute
         t0 = time.time()
         print(f"[{time.strftime('%H:%M:%S')}] sending 60 s of test requests from app to db", flush=True)
-        ssh(a.key, E["APP_SSH"], "for i in $(seq 1 120); do curl -s -o /dev/null --max-time 2 "
+        ssh(a.key, os.environ["APP_SSH"], "for i in $(seq 1 120); do curl -s -o /dev/null --max-time 2 "
             "http://10.0.3.10:8080/; sleep 0.5; done", check=False, timeout=180)
         t1 = time.time()
         print(f"[{time.strftime('%H:%M:%S')}] waiting 6 min for flow-log delivery", flush=True)
