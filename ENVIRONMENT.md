@@ -6,5 +6,7 @@
 | nva2 | Ubuntu 24.04.5 LTS | 7.0.0-1013-oracle | v1.0.9 | v1.4.8 | 2 | 952 MiB |
 | onprem-cpe (VirtualBox) | TBD | TBD | - | - | - | - |
 
-OCI shapes: TBD (2 vCPU / 1 GB is consistent with VM.Standard.E2.1.Micro, Always Free; to be confirmed in console).
+OCI shapes (console, 2026-12-03):
+- nva1, nva2: VM.Standard.E2.1.Micro (Always Free), 1 OCPU, 1 GB, 0.48 Gbps.
+- app, db: VM.Standard.E5.Flex, 1 OCPU, 2 GB, 1 Gbps.
 On-prem VM clock: not NTP-disciplined; runs 13/12 fast; corrected offline (PROTOCOL_v3.md Sec. 8.6).
