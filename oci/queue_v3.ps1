@@ -27,7 +27,6 @@ $steps = @(
     @("14 S1-S5 s35",            @("--batch", "S1 S2 S3 S4 S5", "--seeds", "35")),
     @("15 B0 12 h",              @("--batch", "B0", "--seeds", "31", "--duration", "43200"))
 )
-)
 function Other-Runner {
     Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
         Where-Object { $_.CommandLine -match 'run_tier_a\.py' -and $_.CommandLine -notmatch '--fetch' }
