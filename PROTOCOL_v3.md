@@ -107,3 +107,7 @@ the queue, never selectively, and the omission is reported.
   Because the campaign may have to be shortened, the run ORDER in `oci/queue_v3.ps1` is changed to round-robin (each seed
   round covers S1-S5, S6, S7, N1-N4), so that truncation from the end keeps every scenario. The run SET is unchanged:
   25 S1-S5, 12 S6, 4 S7, 3 N1, 3 N3, 2 N2, 2 N4, one 12-h B0. No v3 run is started until a flow-log check returns records.
+- 2026-12-02 19:28: v3 campaign started after the flow-log delivery delay had returned to normal (records of 19:08-19:23:
+  median 0.9 min, p95 1.7 min; `oci/check_lag.py`). During recovery the delay had been 98 min (records of 14:00) falling
+  to 1 min (records of 18:40). Flow-log source is now `app-flowlogs2` (same subnet, category and capture filter).
+  Queue file corrected for a syntax error (duplicate closing bracket) before the first run; content unchanged.
