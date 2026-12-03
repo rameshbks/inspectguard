@@ -185,6 +185,17 @@ def counter_series(run_dir):
                if f in present or f in ("invalid_drop", "allowed_new")}
 
 
+def delta_span(t, v, a, b, now):
+    """As delta(), also returning the sample times (ta, tb) the increase actually covers. The counters are sampled
+    about once a second, so the increase covers (ta, tb] with ta <= a and tb <= b, not exactly [a, b)."""
+    i0 = bisect_right(t, a) - 1
+    i1 = bisect_right(t, min(b, now)) - 1
+    if i0 < 0 or i1 <= i0 or t[i1] < b - 5:
+        return None, a, b
+    d = v[i1] - v[i0]
+    return (d if d >= 0 else None), t[i0], t[i1]
+
+
 def delta(t, v, a, b, now):
     """Counter increase over [a, b) using samples available by `now`; None if not observable."""
     i0 = bisect_right(t, a) - 1
@@ -280,7 +291,9 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             L_p = bisect_left(lp, w1) - bisect_left(lp, w0)
             cname = "cn_" + pair.replace(">", "_")
             if cname in cv:
-                N_p = delta(ct, cv[cname], w0, w1, T)
+                # completeness numerator over exactly the interval the counter increase covers (sample-aligned)
+                N_p, sa, sb = delta_span(ct, cv[cname], w0, w1, T)
+                L_p = bisect_right(lp, sb) - bisect_right(lp, sa)
             elif emulate_unique:
                 ep = emu.get(pair, [])
                 N_p = bisect_left(ep, w1) - bisect_left(ep, w0) if ct[-1] >= w1 - 5 else None

@@ -111,3 +111,19 @@ the queue, never selectively, and the omission is reported.
   median 0.9 min, p95 1.7 min; `oci/check_lag.py`). During recovery the delay had been 98 min (records of 14:00) falling
   to 1 min (records of 18:40). Flow-log source is now `app-flowlogs2` (same subnet, category and capture filter).
   Queue file corrected for a syntax error (duplicate closing bracket) before the first run; content unchanged.
+
+### 8.5 Pilot findings (2026-12-02 21:20 EST; pilot runs S2_s31, S1_s31 only; no other v3 data seen)
+1. **Counter validated.** cn_<pair> equals the captured first-handshake SYNs entering the NVAs (set semantics emulated:
+   an element expires 3 min after it is added) to within 0.06% per run (S1: 7033 vs 7031 db, 1814 vs 1813 on-prem;
+   S2: 7642 vs 7641, 2921 vs 2920); per-window median relative difference 0.5-1.0%. The first version of
+   counter_check deduplicated 5-tuples over the whole run and reported a spurious 12% excess: clients reuse
+   ephemeral ports within a 30-min run. Corrected before any campaign analysis.
+2. **Completeness interval alignment (deviation).** As frozen, L_p counted logged NEW events in [w0, w1) while N_p is
+   the increase between the 1-Hz counter samples bracketing the window. At a route-change onset, when only a few
+   connections still reach the NVA, a sub-second offset gave kappa_p = 2/5 and one degraded window (S1_s31,
+   app>onprem), which hid a 17-s continuity episode. Change: L_p is counted over exactly the sample interval the
+   counter increase covers (causal.delta_span). The decision rule, thresholds and estimator are unchanged. Effect on
+   the pilot: degraded windows 1 -> 0, benign kappa_p minimum 0.968 -> 0.995, episodes 3/4 -> 4/4. The paper reports
+   the frozen-measurement result alongside (ledger with the old alignment is reproducible via git tag v3-frozen).
+3. Captures: 0 packets dropped by the kernel on all 10 captures; TTL agreement 1.0; all IG-INV, arrival and gtstats
+   files present; 2,916 continuity connections all confirmed by IG-INV log lines.

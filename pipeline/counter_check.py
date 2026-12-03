@@ -19,8 +19,15 @@ from pipeline.ground_truth import packets
 W = 60.0
 
 
+SET_TIMEOUT = 180.0   # the NVA sets expire an element 3 min after it is added (no refresh)
+
+
 def syn_firsts(run_dir):
-    first = {}
+    """Times at which the NVA counter should increment: a first-handshake SYN entering an NVA whose 5-tuple is not
+    currently in the (emulated) per-pair set. Emulates the set exactly: an element is added at its first SYN and
+    expires SET_TIMEOUT later, so a 5-tuple reused by the client after expiry is a new connection (deduplicating
+    5-tuples over the whole run would undercount: clients reuse ephemeral ports within a 30-min run)."""
+    syns = []
     for n in ("nva1", "nva2"):
         p = os.path.join(run_dir, f"gt_{n}.log")
         if not os.path.exists(p):
@@ -29,13 +36,15 @@ def syn_firsts(run_dir):
             if d != "In" or flags != "S":          # first-handshake SYN only (SYN-ACK is "S.")
                 continue
             pair = causal.PAIR_NAME.get((causal.zone(src), causal.zone(dst)))
-            if not pair:
-                continue
-            k = (src, sp, dst, dp)
-            if k not in first or t < first[k][0]:
-                first[k] = (t, pair)
+            if pair:
+                syns.append((t, (n, src, sp, dst, dp), pair))   # sets are per appliance
+    syns.sort()
+    added = {}
     by = defaultdict(list)
-    for t, pair in first.values():
+    for t, k, pair in syns:
+        if k in added and t - added[k] < SET_TIMEOUT:
+            continue
+        added[k] = t
         by[pair].append(t)
     return by
 
