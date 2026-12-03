@@ -127,3 +127,25 @@ the queue, never selectively, and the omission is reported.
    the frozen-measurement result alongside (ledger with the old alignment is reproducible via git tag v3-frozen).
 3. Captures: 0 packets dropped by the kernel on all 10 captures; TTL agreement 1.0; all IG-INV, arrival and gtstats
    files present; 2,916 continuity connections all confirmed by IG-INV log lines.
+
+### 8.6 On-prem capture clock (found 2026-12-03 on batch 1, 22 runs; detector unaffected)
+The on-prem VirtualBox VM is not NTP-disciplined: its clock runs 13/12 too fast (fitted rate 0.92308 in every run)
+and is stepped between runs, so gt_onprem.log timestamps were 9,000-13,500 s behind app. Ground truth built from
+on-prem packets fell outside the observation interval: 31 of 86 episodes in batch 1 were excluded for that reason
+(and this is the likely cause of the 20 excluded episodes in the v2 campaign; to be re-checked). Fix
+(ground_truth.clock_maps): map each capture host onto the app clock using SYNs seen leaving app and arriving at the
+host (rate removed by a robust slope, steps by a running median over +-15 matched SYNs). Residual p95 8-81 ms per
+run (PSH matching tolerance is 1 s). OCI hosts agree with app to < 1 ms and are not remapped. The detector never
+reads on-prem captures. Batch-1 effect: excluded 31 -> 4 (the 4 are 1-s continuity episodes before t_start),
+included 55 -> 57, detected 51/55 -> 53/57. The VM clock is deliberately NOT changed during the campaign.
+
+### 8.7 S7 does not isolate established-session bypass (found on batch 1)
+The idle flag pauses only the Poisson request loops. Bulk transfers (port 2222) ignore it, and the S4 route change
+breaks the persistent sessions (asymmetric path, invalid-state drops), which then reconnect over the bypass path.
+So S7 windows still contain a trickle of NEW bypassing connections, and IG detects S7 from those (7/7 waypoint
+episodes) rather than from established-session evidence; only 3 connections per run met the established-session
+criterion. S7 is reported as run, with this explanation, and the established-session-only case stays a stated
+limitation (it would need a symmetric bypass that keeps sessions alive). The workload is not changed mid-campaign.
+All 3 actionable "false alarms" in batch 1 are S7_s31 windows holding bypassed traffic below the episode threshold
+(sessions opened inside the episode that kept sending over the bypass path; 1-2 bulk connections per minute);
+reported as false alarms under the frozen definition, with this breakdown.

@@ -83,12 +83,68 @@ def _near(ts, t, tol):
     return i < len(ts) and ts[i] <= t + tol
 
 
+CLOCK_SKIP = 0.2      # hosts whose clock agrees with app's to within this (s) are left untouched (NTP-synced OCI VMs)
+CLOCK_K = 15          # running-median half-width (matched SYNs) for the local offset
+
+
+def clock_maps(run_dir):
+    """Map each capture host's timestamps onto the app host's clock (protocol v3 Sec. 8.6).
+
+    The on-prem VirtualBox VM is not NTP-disciplined: its clock runs 13/12 too fast and is stepped by the guest
+    additions between runs (offsets of -9,000 to -13,500 s in the v3 campaign). Offsets are measured from SYNs seen
+    both leaving app and arriving at the host (same 5-tuple); the local offset at each matched SYN is the running
+    median over +-CLOCK_K matched SYNs, interpolated in between (handles the rate error and steps; residual ~2 ms).
+    The mapped time is the app's send time of the matched SYN, i.e. it absorbs the one-way delay (~10-20 ms)."""
+    import numpy as np
+    app = {}
+    for t, d, ttl, s, sp, dst, dp, fl in packets(os.path.join(run_dir, "gt_app.log")):
+        if fl == "S":
+            app.setdefault((s, sp, dst, dp), t)
+    maps, info = {}, {}
+    for name in ("nva1", "nva2", "db", "onprem"):
+        X, Y, seen = [], [], set()
+        for t, d, ttl, s, sp, dst, dp, fl in packets(os.path.join(run_dir, f"gt_{name}.log")):
+            k = (s, sp, dst, dp)
+            if fl == "S" and k in app and k not in seen and d in ("In", None, ""):
+                seen.add(k); X.append(t); Y.append(app[k])
+            elif fl == "S" and k in app and k not in seen and name in ("db", "onprem"):
+                seen.add(k); X.append(t); Y.append(app[k])
+        if len(X) < 2 * CLOCK_K + 1:
+            continue
+        X, Y = np.array(X), np.array(Y)
+        o = np.sort(np.c_[X, Y - X], axis=0) if False else np.array(sorted(zip(X, Y - X)))
+        X, off = o[:, 0], o[:, 1]
+        # remove the rate error first (robust slope: median of slopes between SYNs >= 60 s apart), then the
+        # running median only has to follow the steps
+        j = np.searchsorted(X, X + 60.0)
+        ok = j < len(X)
+        beta = float(np.median((off[j[ok]] - off[ok]) / (X[j[ok]] - X[ok]))) if ok.any() else 0.0
+        dt = off - beta * (X - X[0])
+        med = np.array([np.median(dt[max(0, i - CLOCK_K): i + CLOCK_K + 1]) for i in range(len(dt))]) \
+            + beta * (X - X[0])
+        if abs(np.median(med)) < CLOCK_SKIP:
+            info[name] = dict(offset_median=round(float(np.median(med)), 4), mapped=False)
+            continue
+        res = off - med
+        X0, b0 = X[0], beta
+        base = med - b0 * (X - X0)
+        maps[name] = (lambda X=X, base=base, X0=X0, b0=b0:
+                      (lambda t: t + float(np.interp(t, X, base)) + b0 * (t - X0)))()
+        info[name] = dict(offset_median=round(float(np.median(med)), 3), mapped=True, n=len(X), rate=round(1 + beta, 5),
+                          resid_p95_ms=round(float(np.percentile(np.abs(res), 95)) * 1000, 1))
+    return maps, info
+
+
 def analyse(run_dir):
     inv = inv_evidence(run_dir)
+    cmap, _ = clock_maps(run_dir)
     # conn key = (client ip, client port, server ip, server port); value = list of attempts (SYN time groups)
     seen = defaultdict(lambda: defaultdict(list))   # key -> (where, kind) -> [(t, direction, ttl)]
     for name in ("nva1", "nva2", "app", "db", "onprem"):
+        fix = cmap.get(name)
         for t, d, ttl, s, sp, dst, dp, fl in packets(os.path.join(run_dir, f"gt_{name}.log")):
+            if fix:
+                t = fix(t)
             if "S" in fl and "." not in fl:          # SYN
                 key, kind = (s, sp, dst, dp), "syn"
             elif "S" in fl and "." in fl:            # SYN-ACK (reply direction)
@@ -233,7 +289,7 @@ def main(run_dir):
                continuity_conns=sum(c["continuity"] for c in conns),
                continuity_confirmed=sum(c["cause"] == "confirmed" for c in conns),
                continuity_unconfirmed=sum(c["cause"] == "unconfirmed" for c in conns),
-               capture_drops=capture_stats(run_dir), ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
+               capture_drops=capture_stats(run_dir), clock=clock_maps(run_dir)[1], ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
     json.dump(res, open(os.path.join(run_dir, "gt_episodes.json"), "w"), indent=1)
     return res
 
