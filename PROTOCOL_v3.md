@@ -149,3 +149,9 @@ limitation (it would need a symmetric bypass that keeps sessions alive). The wor
 All 3 actionable "false alarms" in batch 1 are S7_s31 windows holding bypassed traffic below the episode threshold
 (sessions opened inside the episode that kept sending over the bypass path; 1-2 bulk connections per minute);
 reported as false alarms under the frozen definition, with this breakdown.
+
+### 8.8 Laptop disk full (2026-12-03 20:28 EST)
+C: filled up (run folders held 14 GB) during N3_s33; that run failed writing counters.jsonl, and S1_s34 had just started
+when the queue was stopped. Both moved to runs_oci_failed (not analysed). Run data moved to D: (junction kept at
+runs_oci). N3_s33 re-run 20:47-21:32 (N3_s33_1796348878); queue resumed at step 10 at 21:32 (S1_s34_1796351571).
+The on-prem VM and IPsec tunnel 1 were unaffected (VM up 2 days, tunnel up).
