@@ -124,7 +124,8 @@ def stress_one(args):
             return flows, [x for x in fw if not (pair_of(x["key"]) == "app>onprem" and rng.random() < val)]
     else:
         fn = None if kind == "none" else make_drop(kind, val, seed, t0)
-    df, meta = causal.build(run, emulate_unique=True, drop_fn=fn)
+    v3run = json.load(open(os.path.join(run, "meta.json"))).get("protocol") == "v3"
+    df, meta = causal.build(run, emulate_unique=not v3run, drop_fn=fn)   # v3 runs carry real unique counters
     df["y"] = guard_band(df, os.path.dirname(run), W, loader=causal.load_meta_v2)
     w, c, a, anyal, state, ub, Ct, k = causal.rule_v3(df)
     df["alert"], df["state"] = a, state

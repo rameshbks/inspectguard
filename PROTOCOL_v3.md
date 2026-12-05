@@ -170,3 +170,8 @@ episodes). The map is now a local robust linear fit (+-20 s, >= 31 matched SYNs,
 59 -> 0 waypoint connections, residual p95 7 ms. All 51 scenario runs re-labelled with the new map: episode totals
 unchanged (132 included, 124 detected). Residuals are now reported over matched SYNs within 1 s, plus the fraction of
 mismatched SYN pairs (5-tuple reuse; e.g. N3_s33).
+
+### 8.11 Correction to 8.6
+The 20 excluded episodes of the v2 campaign are NOT caused by the on-prem clock: all 20 are 1-s app>db continuity
+fragments 2-4 s before t_start in S2/S3 runs (the capture start cuts a connection mid-handshake). The 10 excluded
+v3 episodes are the same kind. Exclusion is correct in both campaigns.
