@@ -161,3 +161,12 @@ B0_s31_1796395633 (12 h benign) completed: 512,798 flow-log records. QUEUE DONE 
 restart command was accidentally re-issued; it began a duplicate N3_s33 (N3_s33_1796473355) that was killed within
 ~2 min, moved to runs_oci_failed and not analysed. All collector/capture/traffic processes were then verified stopped
 on all 5 hosts; IPsec tunnel 1 up. Final v3 set: 51 scenario runs + 1 B0 run.
+
+### 8.10 Clock mapping revised for the 12-h B0 run (2026-12-05)
+Over 12 h the on-prem VM clock also changed its drift rate (around t+8.5 h), which the single-rate correction of
+Sec. 8.6 could not follow: 59 B0 connections that the NVA demonstrably forwarded (fw=nva1, normal TTL) were labelled
+established-session waypoint violations because on-prem data segments were mis-timed by > 1 s (2 spurious GT
+episodes). The map is now a local robust linear fit (+-20 s, >= 31 matched SYNs, outliers > 0.3 s dropped). B0:
+59 -> 0 waypoint connections, residual p95 7 ms. All 51 scenario runs re-labelled with the new map: episode totals
+unchanged (132 included, 124 detected). Residuals are now reported over matched SYNs within 1 s, plus the fraction of
+mismatched SYN pairs (5-tuple reuse; e.g. N3_s33).

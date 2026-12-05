@@ -84,7 +84,8 @@ def _near(ts, t, tol):
 
 
 CLOCK_SKIP = 0.2      # hosts whose clock agrees with app's to within this (s) are left untouched (NTP-synced OCI VMs)
-CLOCK_K = 15          # running-median half-width (matched SYNs) for the local offset
+CLOCK_K = 15          # minimum half-width (matched SYNs) of the local fit
+CLOCK_WIN = 20.0      # local-fit half-window (s)
 
 
 def clock_maps(run_dir):
@@ -114,24 +115,36 @@ def clock_maps(run_dir):
         X, Y = np.array(X), np.array(Y)
         o = np.sort(np.c_[X, Y - X], axis=0) if False else np.array(sorted(zip(X, Y - X)))
         X, off = o[:, 0], o[:, 1]
-        # remove the rate error first (robust slope: median of slopes between SYNs >= 60 s apart), then the
-        # running median only has to follow the steps
-        j = np.searchsorted(X, X + 60.0)
-        ok = j < len(X)
-        beta = float(np.median((off[j[ok]] - off[ok]) / (X[j[ok]] - X[ok]))) if ok.any() else 0.0
-        dt = off - beta * (X - X[0])
-        med = np.array([np.median(dt[max(0, i - CLOCK_K): i + CLOCK_K + 1]) for i in range(len(dt))]) \
-            + beta * (X - X[0])
+        # local robust linear fit of the offset around every matched SYN (+-CLOCK_WIN s, at least 2*CLOCK_K+1 points):
+        # follows rate changes as well as steps (the VM clock rate changed within the 12-h B0 run)
+        med = np.empty(len(X))
+        lo = hi = 0
+        for i in range(len(X)):
+            while X[i] - X[lo] > CLOCK_WIN:
+                lo += 1
+            while hi < len(X) and X[hi] - X[i] <= CLOCK_WIN:
+                hi += 1
+            a_, b_ = lo, hi
+            if b_ - a_ < 2 * CLOCK_K + 1:
+                a_ = max(0, i - CLOCK_K); b_ = min(len(X), i + CLOCK_K + 1)
+            xs, ys = X[a_:b_] - X[i], off[a_:b_]
+            keep = np.abs(ys - np.median(ys)) < 0.5            # drop the side of a step / odd matches
+            for _ in range(2):
+                if keep.sum() >= 3 and np.ptp(xs[keep]) > 0:
+                    k1, k0 = np.polyfit(xs[keep], ys[keep], 1)
+                    keep = np.abs(ys - (k0 + k1 * xs)) < 0.3
+                else:
+                    k0 = float(np.median(ys)); break
+            med[i] = k0
+        beta = float(np.median(np.diff(med) / np.maximum(np.diff(X), 1e-9))) if len(X) > 1 else 0.0
         if abs(np.median(med)) < CLOCK_SKIP:
             info[name] = dict(offset_median=round(float(np.median(med)), 4), mapped=False)
             continue
         res = off - med
-        X0, b0 = X[0], beta
-        base = med - b0 * (X - X0)
-        maps[name] = (lambda X=X, base=base, X0=X0, b0=b0:
-                      (lambda t: t + float(np.interp(t, X, base)) + b0 * (t - X0)))()
+        maps[name] = (lambda X=X, med=med: (lambda t: t + float(np.interp(t, X, med))))()
         info[name] = dict(offset_median=round(float(np.median(med)), 3), mapped=True, n=len(X), rate=round(1 + beta, 5),
-                          resid_p95_ms=round(float(np.percentile(np.abs(res), 95)) * 1000, 1))
+                          resid_p95_ms=round(float(np.percentile(np.abs(res[np.abs(res) < 1.0]), 95)) * 1000, 1) if (np.abs(res) < 1.0).any() else None,
+                          mismatched_syn_frac=round(float((np.abs(res) >= 1.0).mean()), 4))
     return maps, info
 
 
