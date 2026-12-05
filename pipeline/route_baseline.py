@@ -27,7 +27,7 @@ def main():
             m = json.load(open(f"{[r for r in runs if os.path.basename(r) == e.run][0]}/meta.json"))
             det[e.prop][1] += 1
             ev = [x["t"] for x in m["events"] if x["event"] in ("apply", "revert")]
-            routed = m["scenario"].startswith(("S1", "S4", "S5", "S6"))
+            routed = m["scenario"].startswith(("S1", "S4", "S5", "S6", "S7"))   # S7 uses the S4 routes
             if not routed or len(ev) < 2 or e.prop != "waypoint":
                 continue
             if P == "event":
