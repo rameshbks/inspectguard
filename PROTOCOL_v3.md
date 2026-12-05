@@ -175,3 +175,11 @@ mismatched SYN pairs (5-tuple reuse; e.g. N3_s33).
 The 20 excluded episodes of the v2 campaign are NOT caused by the on-prem clock: all 20 are 1-s app>db continuity
 fragments 2-4 s before t_start in S2/S3 runs (the capture start cuts a connection mid-handshake). The 10 excluded
 v3 episodes are the same kind. Exclusion is correct in both campaigns.
+
+### 8.12 Causality defect found by the new truncation test, fixed (2026-12-05)
+A truncation test on real v3 runs (tests/test_causal_v3.py: S2_s31, N1_s31, N4_s32; cuts at 40/55/70% of the run)
+failed: flow-log sessions were grouped from ALL records, so a record ingested after the decision time could merge
+two sessions already reported separately (e.g. 74 -> 70 new sessions in one S2 window). Fix: causal.sessions_at()
+groups only the records ingested by the decision time. Re-scoring all 52 v3 runs gives byte-identical ledger
+tables (124/132, 3 FA, window P 0.992 / R 0.909): the leak never changed a verdict. Replay studies (drop_fn/pre_fn)
+still use the offline session view; their results are relative comparisons and are labelled as replay.

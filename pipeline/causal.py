@@ -53,8 +53,8 @@ def flow_records(run_dir):
                    bytes=int(d.get("bytesOut", 0)), accepted=d.get("action", "ACCEPT") == "ACCEPT", ingested=ing)
 
 
-def flow_sessions(run_dir, spoke_cidr):
-    """App-originated sessions. Each: key, start, first_ingested, reply_ingested (time a reply record became visible)."""
+def flow_index(run_dir, spoke_cidr):
+    """Accepted flow records of app-originated 5-tuples (fwd) and their reverse records (rev), sorted by start."""
     spoke = ipaddress.ip_network(spoke_cidr)
     fwd, rev = defaultdict(list), defaultdict(list)
     for r in flow_records(run_dir):
@@ -65,22 +65,49 @@ def flow_sessions(run_dir, spoke_cidr):
             fwd[k].append(r)
         else:
             rev[(k[1], k[0], k[3], k[2], k[4])].append(r)
+    for d in (fwd, rev):
+        for k in d:
+            d[k].sort(key=lambda r: r["start"])
+    return fwd, rev
+
+
+def _group(k, recs, rv):
+    groups, cur = [], [recs[0]]
+    for r in recs[1:]:
+        if r["start"] > max(x["end"] for x in cur) + SESSION_GAP:
+            groups.append(cur); cur = [r]
+        else:
+            cur.append(r)
+    groups.append(cur)
+    out = []
+    for g in groups:
+        s, e = g[0]["start"], max(x["end"] for x in g)
+        reps = [r for r in rv if s - 1 <= r["start"] <= e + SESSION_GAP]
+        out.append(dict(key=k, start=s, end=e, ingested=min(x["ingested"] for x in g),
+                        reply_ingested=min((r["ingested"] for r in reps), default=None)))
+    return out
+
+
+def flow_sessions(run_dir, spoke_cidr):
+    """App-originated sessions from ALL records (offline view). Each: key, start, first_ingested, reply_ingested.
+    The online detector uses sessions_at() instead, which groups only records already ingested at decision time."""
+    fwd, rev = flow_index(run_dir, spoke_cidr)
     out = []
     for k, recs in fwd.items():
-        recs.sort(key=lambda r: r["start"])
-        groups, cur = [], [recs[0]]
-        for r in recs[1:]:
-            if r["start"] > max(x["end"] for x in cur) + SESSION_GAP:
-                groups.append(cur); cur = [r]
-            else:
-                cur.append(r)
-        groups.append(cur)
-        rv = sorted(rev.get(k, []), key=lambda r: r["start"])
-        for g in groups:
-            s, e = g[0]["start"], max(x["end"] for x in g)
-            reps = [r for r in rv if s - 1 <= r["start"] <= e + SESSION_GAP]
-            out.append(dict(key=k, start=s, end=e, ingested=min(x["ingested"] for x in g),
-                            reply_ingested=min((r["ingested"] for r in reps), default=None)))
+        out += _group(k, recs, rev.get(k, []))
+    return out
+
+
+def sessions_at(fwd, rev, keys, w0, w1, T):
+    """Causal session view at decision time T: sessions starting in [w0, w1), grouped from the records of `keys` that
+    were ingested by T (a record ingested later can neither split nor merge a session already reported)."""
+    out = []
+    for k in keys:
+        recs = [r for r in fwd[k] if r["ingested"] <= T and r["start"] < w1]
+        if not recs:
+            continue
+        rv = [r for r in rev.get(k, []) if r["ingested"] <= T]
+        out += [x for x in _group(k, recs, rv) if w0 <= x["start"] < w1]
     return out
 
 
@@ -217,7 +244,14 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
     complete firewall log BEFORE any replay degradation (in healthy recorded runs the log is complete). Only for replay
     studies; never used on v3 runs."""
     meta = load_meta_v2(run_dir)
-    flows = flow_sessions(run_dir, spoke_cidr)
+    online = drop_fn is None and pre_fn is None      # replay studies keep the offline session view (Sec. 8.12)
+    if online:
+        fidx, ridx = flow_index(run_dir, spoke_cidr)
+        flows = []
+        for k, recs in fidx.items():                  # first-record view, only to index keys by pair and time
+            flows += [dict(key=k, start=r["start"], ingested=r["ingested"]) for r in recs]
+    else:
+        flows = flow_sessions(run_dir, spoke_cidr)
     fw = []
     for n in ("nva1", "nva2"):
         fw += fw_sessions(os.path.join(run_dir, f"fw_{n}.log"), n)
@@ -258,11 +292,16 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
     rows = []
     for pair in sorted(inspect):
         fl = sorted(by_pair[pair], key=lambda f: f["start"])
+        fl_t = [f["start"] for f in fl]
         last_share = None
         for w0 in edges:
             w1 = w0 + window
             T = w1 + lateness
-            cur = [f for f in fl if w0 <= f["start"] < w1 and f["ingested"] <= T]
+            if online:
+                keys = {f["key"] for f in fl[bisect_left(fl_t, w0):bisect_left(fl_t, w1)] if f["ingested"] <= T}
+                cur = sessions_at(fidx, ridx, keys, w0, w1, T)
+            else:
+                cur = [f for f in fl if w0 <= f["start"] < w1 and f["ingested"] <= T]
             matched = halfopen = halfopen_byp = on2 = 0
             for f in cur:
                 m = matcher.match(f, T)
