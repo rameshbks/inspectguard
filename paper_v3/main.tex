@@ -218,9 +218,34 @@ N1 & C & 12/13 (.64) & 12/13 & 111 & 145\\
 \caption{Estimated versus packet-measured bypassed share on the affected pair during the injection (S6, S1 and S4 runs). Dashed: perfect estimate.}\label{fig:cal}
 \end{figure}
 
-%STRESS%
+\textbf{RQ3: Imperfect telemetry.} We replayed the 51 scenario runs with one degradation at a time, three random seeds each (Table~\ref{tab:stress}), using the conditions fixed in the protocol. Flow-log loss up to 95\% and loss of half the reply events left detection nearly intact. Firewall-log loss is still the weak point, but the completeness correction contains it: with 5\% and 20\% loss InspectGuard raised 0.14 and 0.38 false alarms per pair-hour, whereas the same rule without the correction raised 2.1 and 57 (one seed), because lost log lines look like unmatched sessions. At 50\% loss a third of benign windows became degraded instead of alarming. Losing one appliance's log or bursts of loss put most affected windows into the degraded state, as intended. Clock offsets up to 20~s raised no extra alarm but cost up to 15 points of recall when firewall clocks lag; offsets beyond the 30-s matching window break matching, as designed. We conclude that InspectGuard needs firewall logs that lose at most a few percent of sessions, and that $\kappa_p$ itself should be monitored.
 
-\textbf{RQ4: Baselines and ablation.} Table~\ref{tab:abl} compares variants on all 132 episodes. An idealized route check that knows the true route state detects every route-caused coverage episode (47/47) with a 12-s median given change events, or 55~s polling every minute, and none of the 85 continuity episodes. InspectGuard is slower for route-caused bypass and complements, not replaces, such checks. The coverage and continuity tests are each necessary. Counting drops per pair is essential: appliance-wide drops raise 37 false alarms because a disruption on one pair flags the other. The Wilson bound costs 4 detections relative to a point estimate but removes 35 false alarms. On these runs, where firewall logs were complete, the completeness term and the $H$ and $S$ terms changed no verdict; the completeness term matters when logs are lost (Table~\ref{tab:stress}).
+\begin{table}[t]
+\caption{Replay stress test on the 51 scenario runs (132 episodes, 39.8 benign pair-hours; mean of 3 seeds). FA/h in non-degraded benign windows; Degr.: share of benign windows degraded.}\label{tab:stress}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Degradation & Recall & FA/h & Degr.\\
+\midrule
+none & 0.94 & 0.08 & 0\\
+flow-log loss 50\% / 95\% & 0.94 / 0.90 & 0.12 / 0.14 & 0\\
+reply events lost 20\% / 50\% & 0.94 / 0.95 & 0.08 & 0\\
+firewall-log loss 5\% & 0.95 & 0.14 & 0\\
+firewall-log loss 20\% & 0.91 & 0.38 & 0\\
+firewall-log loss 50\% & 0.77 & 0.26 & 0.33\\
+on-prem pair log loss 50\% & 0.86 & 0.13 & 0.23\\
+burst loss (2 of every 10 min) & 0.82 & 0.30 & 0.21\\
+one appliance's log lost & 0.44 & 2.70 & 0.95\\
+clock offset $+$5 to $+$20 s & 0.92--0.94 & 0.08 & 0\\
+clock offset $-$5 to $-$20 s & 0.79--0.88 & 0.08 & 0\\
+clock offset $\pm$40 s & 0.84--0.96 & 58 & $\le$0.04\\
+combined (20\% fw, 50\% flow, $-$10 s) & 0.82 & 0.66 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{RQ4: Baselines and ablation.} Table~\ref{tab:abl} compares variants on all 132 episodes. An idealized route check that knows the true route state detects every route-caused coverage episode (47/47) with a 12-s median given change events, or 55~s polling every minute, and none of the 85 continuity episodes. InspectGuard is slower for route-caused bypass and complements, not replaces, such checks. The coverage and continuity tests are each necessary. Counting drops per pair is essential: appliance-wide drops raise 37 false alarms because a disruption on one pair flags the other. The Wilson bound costs 4 detections relative to a point estimate but removes 35 false alarms. On these runs, where firewall logs were complete, the completeness correction and the $H$ and $S$ terms changed no verdict; the correction matters when logs are lost (RQ3).
 
 \begin{table}[t]
 \caption{Baselines and ablation on the 52 runs (132 episodes: 47 W, 85 C; 63.8 benign pair-hours). Route checks are idealized: they know the true route state.}\label{tab:abl}
