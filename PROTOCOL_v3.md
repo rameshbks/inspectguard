@@ -155,3 +155,9 @@ C: filled up (run folders held 14 GB) during N3_s33; that run failed writing cou
 when the queue was stopped. Both moved to runs_oci_failed (not analysed). Run data moved to D: (junction kept at
 runs_oci). N3_s33 re-run 20:47-21:32 (N3_s33_1796348878); queue resumed at step 10 at 21:32 (S1_s34_1796351571).
 The on-prem VM and IPsec tunnel 1 were unaffected (VM up 2 days, tunnel up).
+
+### 8.9 Campaign end (2026-12-04 23:57 EST) and an accidental restart
+B0_s31_1796395633 (12 h benign) completed: 512,798 flow-log records. QUEUE DONE at 23:57. On 2026-12-05 ~07:22 the
+restart command was accidentally re-issued; it began a duplicate N3_s33 (N3_s33_1796473355) that was killed within
+~2 min, moved to runs_oci_failed and not analysed. All collector/capture/traffic processes were then verified stopped
+on all 5 hosts; IPsec tunnel 1 up. Final v3 set: 51 scenario runs + 1 B0 run.
