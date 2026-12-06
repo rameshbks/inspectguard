@@ -15,6 +15,8 @@
 | 2026-12-05 07:38 | 72c4ae3 | Ground truth: local linear clock fit for the 12-h run (8.10) |
 | 2026-12-05 17:36 | 3e93ce9 | Causal session grouping fix found by truncation test (8.12) |
 | 2026-12-05 20:39 | 0c98409 | Rule v3.1 (post-campaign, replay-evaluated, labelled as such) |
+| 2026-12-06 08:34-14:25 | - | S8/C8 runs under PROTOCOL_S8 (frozen, tag s8-frozen); results and deviation D1 in PROTOCOL_S8.md Sec. 7-8 |
+| 2026-12-06 15:10 | (this commit) | v3.1 clock-offset diagnostic: sample of up to 60 sessions taken in a deterministic order (was set order, so offsets varied by < 0.4 s between executions); no verdict changed on S8 re-scoring; the 15-s tolerance is unaffected |
 
 ## Impact of each post-freeze change on the 52-run results
 

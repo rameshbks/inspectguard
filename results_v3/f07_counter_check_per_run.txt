@@ -1,0 +1,260 @@
+
+B0_s31_1796395633  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 169739 vs captured first SYNs 169737 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.050, windows 720
+  app>onprem: unique counter 63905 vs captured first SYNs 63904 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.057, windows 720
+  old appliance-wide conn_new: 239276 vs all captured first SYNs 233664 (ratio 1.024)
+
+N1_s31_1796279031  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7121 vs captured first SYNs 7142 (ratio 0.9971); per-window |diff|/SYNs median 0.008, max 0.054, windows 30
+  app>onprem: unique counter 2684 vs captured first SYNs 2684 (ratio 1.0000); per-window |diff|/SYNs median 0.012, max 0.066, windows 30
+  old appliance-wide conn_new: 10256 vs all captured first SYNs 9848 (ratio 1.041)
+
+N1_s32_1796309953  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7034 vs captured first SYNs 7045 (ratio 0.9984); per-window |diff|/SYNs median 0.011, max 0.049, windows 30
+  app>onprem: unique counter 2807 vs captured first SYNs 2806 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.046, windows 30
+  old appliance-wide conn_new: 10344 vs all captured first SYNs 9877 (ratio 1.047)
+
+N2_s31_1796301897  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 10915 vs captured first SYNs 10914 (ratio 1.0001); per-window |diff|/SYNs median 0.008, max 0.017, windows 30
+  app>onprem: unique counter 2632 vs captured first SYNs 2631 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.032, windows 30
+  old appliance-wide conn_new: 14318 vs all captured first SYNs 13567 (ratio 1.055)
+
+N3_s31_1796281568  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7069 vs captured first SYNs 7068 (ratio 1.0001); per-window |diff|/SYNs median 0.009, max 0.020, windows 30
+  app>onprem: unique counter 2985 vs captured first SYNs 2982 (ratio 1.0010); per-window |diff|/SYNs median 0.014, max 0.039, windows 30
+  old appliance-wide conn_new: 11311 vs all captured first SYNs 10072 (ratio 1.123)
+
+N3_s32_1796312663  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6955 vs captured first SYNs 6953 (ratio 1.0003); per-window |diff|/SYNs median 0.009, max 0.019, windows 30
+  app>onprem: unique counter 3169 vs captured first SYNs 3168 (ratio 1.0003); per-window |diff|/SYNs median 0.011, max 0.035, windows 30
+  old appliance-wide conn_new: 11627 vs all captured first SYNs 10147 (ratio 1.146)
+
+N4_s31_1796304713  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7931 vs captured first SYNs 7931 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.029, windows 30
+  app>onprem: unique counter 2830 vs captured first SYNs 2829 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.045, windows 30
+  old appliance-wide conn_new: 10971 vs all captured first SYNs 10782 (ratio 1.018)
+
+S1_s31_1796260825  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7033 vs captured first SYNs 7031 (ratio 1.0003); per-window |diff|/SYNs median 0.005, max 0.033, windows 30
+  app>onprem: unique counter 1814 vs captured first SYNs 1813 (ratio 1.0006); per-window |diff|/SYNs median 0.005, max 1.500, windows 30
+  old appliance-wide conn_new: 9117 vs all captured first SYNs 8867 (ratio 1.028)
+
+S1_s32_1796284089  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6960 vs captured first SYNs 6958 (ratio 1.0003); per-window |diff|/SYNs median 0.010, max 0.022, windows 30
+  app>onprem: unique counter 1870 vs captured first SYNs 1869 (ratio 1.0005); per-window |diff|/SYNs median 0.000, max 0.045, windows 30
+  old appliance-wide conn_new: 9045 vs all captured first SYNs 8853 (ratio 1.022)
+
+S2_s31_1796257733  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7642 vs captured first SYNs 7641 (ratio 1.0001); per-window |diff|/SYNs median 0.008, max 0.025, windows 30
+  app>onprem: unique counter 2921 vs captured first SYNs 2920 (ratio 1.0003); per-window |diff|/SYNs median 0.010, max 0.029, windows 30
+  old appliance-wide conn_new: 13767 vs all captured first SYNs 10584 (ratio 1.301)
+
+S2_s32_1796286617  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7724 vs captured first SYNs 7722 (ratio 1.0003); per-window |diff|/SYNs median 0.008, max 0.035, windows 30
+  app>onprem: unique counter 3108 vs captured first SYNs 3108 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.042, windows 30
+  old appliance-wide conn_new: 14924 vs all captured first SYNs 10856 (ratio 1.375)
+
+S3_s31_1796263520  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7157 vs captured first SYNs 7155 (ratio 1.0003); per-window |diff|/SYNs median 0.008, max 0.032, windows 30
+  app>onprem: unique counter 2673 vs captured first SYNs 2672 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.028, windows 30
+  old appliance-wide conn_new: 10312 vs all captured first SYNs 9850 (ratio 1.047)
+
+S3_s32_1796289141  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6942 vs captured first SYNs 6942 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.031, windows 30
+  app>onprem: unique counter 2825 vs captured first SYNs 2825 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.033, windows 30
+  old appliance-wide conn_new: 10352 vs all captured first SYNs 9793 (ratio 1.057)
+
+S4_s31_1796266208  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4757 vs captured first SYNs 4756 (ratio 1.0002); per-window |diff|/SYNs median 0.004, max 0.500, windows 30
+  app>onprem: unique counter 1801 vs captured first SYNs 1800 (ratio 1.0006); per-window |diff|/SYNs median 0.000, max 0.021, windows 30
+  old appliance-wide conn_new: 6702 vs all captured first SYNs 6578 (ratio 1.019)
+
+S4_s32_1796291627  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5201 vs captured first SYNs 5199 (ratio 1.0004); per-window |diff|/SYNs median 0.005, max 0.020, windows 30
+  app>onprem: unique counter 2064 vs captured first SYNs 2063 (ratio 1.0005); per-window |diff|/SYNs median 0.010, max 0.035, windows 30
+  old appliance-wide conn_new: 7389 vs all captured first SYNs 7288 (ratio 1.014)
+
+S5_s31_1796268934  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4985 vs captured first SYNs 4984 (ratio 1.0002); per-window |diff|/SYNs median 0.005, max 0.025, windows 30
+  app>onprem: unique counter 2625 vs captured first SYNs 2625 (ratio 1.0000); per-window |diff|/SYNs median 0.014, max 0.042, windows 30
+  old appliance-wide conn_new: 7748 vs all captured first SYNs 7632 (ratio 1.015)
+
+S5_s32_1796294148  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5673 vs captured first SYNs 5670 (ratio 1.0005); per-window |diff|/SYNs median 0.006, max 0.071, windows 30
+  app>onprem: unique counter 2752 vs captured first SYNs 2752 (ratio 1.0000); per-window |diff|/SYNs median 0.012, max 0.039, windows 30
+  old appliance-wide conn_new: 8587 vs all captured first SYNs 8448 (ratio 1.016)
+
+S6p05_s31_1796296693  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7067 vs captured first SYNs 7066 (ratio 1.0001); per-window |diff|/SYNs median 0.008, max 0.025, windows 30
+  app>onprem: unique counter 2638 vs captured first SYNs 2637 (ratio 1.0004); per-window |diff|/SYNs median 0.012, max 0.026, windows 30
+  old appliance-wide conn_new: 9863 vs all captured first SYNs 9725 (ratio 1.014)
+
+S6p10_s31_1796271514  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6842 vs captured first SYNs 6841 (ratio 1.0001); per-window |diff|/SYNs median 0.009, max 0.016, windows 30
+  app>onprem: unique counter 2620 vs captured first SYNs 2617 (ratio 1.0011); per-window |diff|/SYNs median 0.011, max 0.041, windows 30
+  old appliance-wide conn_new: 9679 vs all captured first SYNs 9480 (ratio 1.021)
+
+S6p25_s31_1796274055  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6590 vs captured first SYNs 6589 (ratio 1.0002); per-window |diff|/SYNs median 0.008, max 0.032, windows 30
+  app>onprem: unique counter 2629 vs captured first SYNs 2628 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.033, windows 30
+  old appliance-wide conn_new: 9334 vs all captured first SYNs 9239 (ratio 1.010)
+
+S6p50_s31_1796299305  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6298 vs captured first SYNs 6297 (ratio 1.0002); per-window |diff|/SYNs median 0.008, max 0.021, windows 30
+  app>onprem: unique counter 2634 vs captured first SYNs 2633 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.028, windows 30
+  old appliance-wide conn_new: 9043 vs all captured first SYNs 8952 (ratio 1.010)
+
+S7_s31_1796276567  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4782 vs captured first SYNs 4782 (ratio 1.0000); per-window |diff|/SYNs median 0.004, max 0.040, windows 30
+  app>onprem: unique counter 1762 vs captured first SYNs 1762 (ratio 1.0000); per-window |diff|/SYNs median 0.005, max 0.053, windows 30
+  old appliance-wide conn_new: 6721 vs all captured first SYNs 6566 (ratio 1.024)
+
+S7_s32_1796307351  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4687 vs captured first SYNs 4684 (ratio 1.0006); per-window |diff|/SYNs median 0.006, max 0.031, windows 30
+  app>onprem: unique counter 1855 vs captured first SYNs 1855 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.049, windows 30
+  old appliance-wide conn_new: 6652 vs all captured first SYNs 6565 (ratio 1.013)
+
+N1_s33_1796343313  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7176 vs captured first SYNs 7177 (ratio 0.9999); per-window |diff|/SYNs median 0.009, max 0.039, windows 30
+  app>onprem: unique counter 2721 vs captured first SYNs 2723 (ratio 0.9993); per-window |diff|/SYNs median 0.010, max 0.022, windows 30
+  old appliance-wide conn_new: 10548 vs all captured first SYNs 9918 (ratio 1.064)
+
+N2_s32_1796374934  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 10513 vs captured first SYNs 10513 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.035, windows 30
+  app>onprem: unique counter 2747 vs captured first SYNs 2747 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.030, windows 30
+  old appliance-wide conn_new: 13953 vs all captured first SYNs 13286 (ratio 1.050)
+
+N3_s33_1796348878  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7081 vs captured first SYNs 7079 (ratio 1.0003); per-window |diff|/SYNs median 0.009, max 0.030, windows 30
+  app>onprem: unique counter 3744 vs captured first SYNs 3742 (ratio 1.0005); per-window |diff|/SYNs median 0.007, max 0.029, windows 30
+  old appliance-wide conn_new: 14284 vs all captured first SYNs 10841 (ratio 1.318)
+
+N4_s32_1796377614  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7799 vs captured first SYNs 7798 (ratio 1.0001); per-window |diff|/SYNs median 0.014, max 0.038, windows 30
+  app>onprem: unique counter 2921 vs captured first SYNs 2921 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.050, windows 30
+  old appliance-wide conn_new: 10821 vs all captured first SYNs 10745 (ratio 1.007)
+
+S1_s33_1796315371  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7120 vs captured first SYNs 7120 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.026, windows 30
+  app>onprem: unique counter 2190 vs captured first SYNs 2190 (ratio 1.0000); per-window |diff|/SYNs median 0.000, max 0.034, windows 30
+  old appliance-wide conn_new: 9485 vs all captured first SYNs 9328 (ratio 1.017)
+
+S1_s34_1796351571  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6976 vs captured first SYNs 6973 (ratio 1.0004); per-window |diff|/SYNs median 0.008, max 0.022, windows 30
+  app>onprem: unique counter 1861 vs captured first SYNs 1858 (ratio 1.0016); per-window |diff|/SYNs median 0.005, max 0.033, windows 30
+  old appliance-wide conn_new: 9099 vs all captured first SYNs 8859 (ratio 1.027)
+
+S1_s35_1796382719  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6974 vs captured first SYNs 6972 (ratio 1.0003); per-window |diff|/SYNs median 0.012, max 0.025, windows 30
+  app>onprem: unique counter 2132 vs captured first SYNs 2132 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.057, windows 30
+  old appliance-wide conn_new: 9320 vs all captured first SYNs 9130 (ratio 1.021)
+
+S2_s33_1796317981  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7903 vs captured first SYNs 7902 (ratio 1.0001); per-window |diff|/SYNs median 0.007, max 0.017, windows 30
+  app>onprem: unique counter 2940 vs captured first SYNs 2941 (ratio 0.9997); per-window |diff|/SYNs median 0.011, max 0.033, windows 30
+  old appliance-wide conn_new: 15539 vs all captured first SYNs 10861 (ratio 1.431)
+
+S2_s34_1796354162  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7747 vs captured first SYNs 7745 (ratio 1.0003); per-window |diff|/SYNs median 0.008, max 0.035, windows 30
+  app>onprem: unique counter 2980 vs captured first SYNs 2978 (ratio 1.0007); per-window |diff|/SYNs median 0.004, max 0.025, windows 30
+  old appliance-wide conn_new: 14868 vs all captured first SYNs 10751 (ratio 1.383)
+
+S3_s33_1796320826  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7142 vs captured first SYNs 7142 (ratio 1.0000); per-window |diff|/SYNs median 0.013, max 0.022, windows 30
+  app>onprem: unique counter 2687 vs captured first SYNs 2687 (ratio 1.0000); per-window |diff|/SYNs median 0.012, max 0.068, windows 30
+  old appliance-wide conn_new: 10243 vs all captured first SYNs 9847 (ratio 1.040)
+
+S3_s34_1796356734  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7052 vs captured first SYNs 7049 (ratio 1.0004); per-window |diff|/SYNs median 0.013, max 0.033, windows 30
+  app>onprem: unique counter 2680 vs captured first SYNs 2677 (ratio 1.0011); per-window |diff|/SYNs median 0.012, max 0.063, windows 30
+  old appliance-wide conn_new: 10173 vs all captured first SYNs 9754 (ratio 1.043)
+
+S4_s33_1796323479  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5203 vs captured first SYNs 5203 (ratio 1.0000); per-window |diff|/SYNs median 0.002, max 0.018, windows 30
+  app>onprem: unique counter 1937 vs captured first SYNs 1937 (ratio 1.0000); per-window |diff|/SYNs median 0.000, max 0.025, windows 30
+  old appliance-wide conn_new: 7273 vs all captured first SYNs 7158 (ratio 1.016)
+
+S4_s34_1796359317  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5402 vs captured first SYNs 5400 (ratio 1.0004); per-window |diff|/SYNs median 0.004, max 0.040, windows 30
+  app>onprem: unique counter 2021 vs captured first SYNs 2019 (ratio 1.0010); per-window |diff|/SYNs median 0.011, max 0.032, windows 30
+  old appliance-wide conn_new: 7566 vs all captured first SYNs 7447 (ratio 1.016)
+
+S5_s33_1796326063  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4664 vs captured first SYNs 4663 (ratio 1.0002); per-window |diff|/SYNs median 0.004, max 0.038, windows 30
+  app>onprem: unique counter 2648 vs captured first SYNs 2649 (ratio 0.9996); per-window |diff|/SYNs median 0.010, max 0.024, windows 30
+  old appliance-wide conn_new: 7462 vs all captured first SYNs 7330 (ratio 1.018)
+
+S5_s34_1796361907  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5074 vs captured first SYNs 5074 (ratio 1.0000); per-window |diff|/SYNs median 0.004, max 0.031, windows 30
+  app>onprem: unique counter 2618 vs captured first SYNs 2617 (ratio 1.0004); per-window |diff|/SYNs median 0.011, max 0.039, windows 30
+  old appliance-wide conn_new: 7842 vs all captured first SYNs 7719 (ratio 1.016)
+
+S6p05_s32_1796328650  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6858 vs captured first SYNs 6856 (ratio 1.0003); per-window |diff|/SYNs median 0.009, max 0.036, windows 30
+  app>onprem: unique counter 2746 vs captured first SYNs 2746 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.061, windows 30
+  old appliance-wide conn_new: 9821 vs all captured first SYNs 9628 (ratio 1.020)
+
+S6p05_s33_1796364555  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7006 vs captured first SYNs 7006 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.043, windows 30
+  app>onprem: unique counter 2650 vs captured first SYNs 2651 (ratio 0.9996); per-window |diff|/SYNs median 0.011, max 0.027, windows 30
+  old appliance-wide conn_new: 9873 vs all captured first SYNs 9675 (ratio 1.020)
+
+S6p10_s32_1796331252  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6784 vs captured first SYNs 6782 (ratio 1.0003); per-window |diff|/SYNs median 0.012, max 0.031, windows 30
+  app>onprem: unique counter 2740 vs captured first SYNs 2740 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.061, windows 30
+  old appliance-wide conn_new: 9716 vs all captured first SYNs 9548 (ratio 1.018)
+
+S6p10_s33_1796367144  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6945 vs captured first SYNs 6945 (ratio 1.0000); per-window |diff|/SYNs median 0.005, max 0.024, windows 30
+  app>onprem: unique counter 2660 vs captured first SYNs 2660 (ratio 1.0000); per-window |diff|/SYNs median 0.011, max 0.029, windows 30
+  old appliance-wide conn_new: 9794 vs all captured first SYNs 9623 (ratio 1.018)
+
+S6p25_s32_1796334424  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6629 vs captured first SYNs 6621 (ratio 1.0012); per-window |diff|/SYNs median 0.011, max 0.034, windows 30
+  app>onprem: unique counter 2744 vs captured first SYNs 2744 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.041, windows 30
+  old appliance-wide conn_new: 9515 vs all captured first SYNs 9410 (ratio 1.011)
+
+S6p25_s33_1796369758  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6869 vs captured first SYNs 6869 (ratio 1.0000); per-window |diff|/SYNs median 0.007, max 0.026, windows 30
+  app>onprem: unique counter 2654 vs captured first SYNs 2654 (ratio 1.0000); per-window |diff|/SYNs median 0.010, max 0.024, windows 30
+  old appliance-wide conn_new: 9654 vs all captured first SYNs 9541 (ratio 1.012)
+
+S6p50_s32_1796337502  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5920 vs captured first SYNs 5920 (ratio 1.0000); per-window |diff|/SYNs median 0.008, max 0.036, windows 30
+  app>onprem: unique counter 2744 vs captured first SYNs 2744 (ratio 1.0000); per-window |diff|/SYNs median 0.012, max 0.024, windows 30
+  old appliance-wide conn_new: 8765 vs all captured first SYNs 8690 (ratio 1.009)
+
+S6p50_s33_1796372344  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6364 vs captured first SYNs 6364 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.027, windows 30
+  app>onprem: unique counter 2636 vs captured first SYNs 2636 (ratio 1.0000); per-window |diff|/SYNs median 0.013, max 0.055, windows 30
+  old appliance-wide conn_new: 9105 vs all captured first SYNs 9018 (ratio 1.010)
+
+S7_s33_1796340469  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5242 vs captured first SYNs 5242 (ratio 1.0000); per-window |diff|/SYNs median 0.006, max 0.026, windows 30
+  app>onprem: unique counter 2004 vs captured first SYNs 2004 (ratio 1.0000); per-window |diff|/SYNs median 0.009, max 0.027, windows 30
+  old appliance-wide conn_new: 7403 vs all captured first SYNs 7264 (ratio 1.019)
+
+S7_s34_1796380229  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4608 vs captured first SYNs 4608 (ratio 1.0000); per-window |diff|/SYNs median 0.004, max 0.022, windows 30
+  app>onprem: unique counter 1739 vs captured first SYNs 1739 (ratio 1.0000); per-window |diff|/SYNs median 0.000, max 0.067, windows 30
+  old appliance-wide conn_new: 6486 vs all captured first SYNs 6375 (ratio 1.017)
+
+S2_s35_1796385292  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 7411 vs captured first SYNs 7409 (ratio 1.0003); per-window |diff|/SYNs median 0.009, max 0.037, windows 30
+  app>onprem: unique counter 2882 vs captured first SYNs 2880 (ratio 1.0007); per-window |diff|/SYNs median 0.010, max 0.036, windows 30
+  old appliance-wide conn_new: 13125 vs all captured first SYNs 10315 (ratio 1.272)
+
+S3_s35_1796387880  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 6999 vs captured first SYNs 6997 (ratio 1.0003); per-window |diff|/SYNs median 0.008, max 0.035, windows 30
+  app>onprem: unique counter 2675 vs captured first SYNs 2673 (ratio 1.0007); per-window |diff|/SYNs median 0.010, max 0.033, windows 30
+  old appliance-wide conn_new: 10130 vs all captured first SYNs 9696 (ratio 1.045)
+
+S4_s35_1796390467  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 4730 vs captured first SYNs 4727 (ratio 1.0006); per-window |diff|/SYNs median 0.008, max 0.091, windows 30
+  app>onprem: unique counter 1829 vs captured first SYNs 1827 (ratio 1.0011); per-window |diff|/SYNs median 0.011, max 0.250, windows 30
+  old appliance-wide conn_new: 6688 vs all captured first SYNs 6581 (ratio 1.016)
+
+S5_s35_1796393044  counters present: ['allowed_new', 'cn_app_db', 'cn_app_onprem', 'conn_new', 'inv_app_db', 'inv_app_onprem', 'invalid_drop']
+  app>db: unique counter 5612 vs captured first SYNs 5610 (ratio 1.0004); per-window |diff|/SYNs median 0.009, max 0.021, windows 30
+  app>onprem: unique counter 2634 vs captured first SYNs 2632 (ratio 1.0008); per-window |diff|/SYNs median 0.000, max 0.036, windows 30
+  old appliance-wide conn_new: 8404 vs all captured first SYNs 8268 (ratio 1.016)

@@ -465,7 +465,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             cov = matched / n if n else None
             # v3.1 clock diagnostic: offset of the nearest firewall NEW of the same 5-tuple within +-300 s
             offs = []
-            for f in cur[:60]:
+            for f in sorted(cur, key=lambda f: (f["start"], str(f["key"])))[:60]:   # deterministic sample
                 ts = fw_by_key.get(f["key"])
                 if ts:
                     i = bisect_left(ts, f["start"])

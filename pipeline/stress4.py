@@ -113,8 +113,14 @@ if __name__ == "__main__":
     jobs = [j for r in a.runs for j in ([(r, k, v, 1) for k, v in DET] +
                                         [(r, k, v, s) for k, v in STOCH for s in range(1, a.seeds + 1)])]
     rows = []
+    prev = f"{a.out}/stress4_rows.csv"
+    if os.path.exists(prev):                       # resume: keep finished (run, condition, seed) jobs
+        P = pd.read_csv(prev); rows = P.to_dict("records")
+        done = {(r, c, float(l), int(s)) for r, c, l, s in P[["run", "cond", "level", "seed"]].drop_duplicates().values}
+        jobs = [j for j in jobs if (os.path.basename(j[0]), j[1], float(j[2]), j[3]) not in done]
+        print(f"resume: {len(done)} done, {len(jobs)} to go", flush=True)
     with ProcessPoolExecutor(a.jobs) as ex:
-        for i, res in enumerate(ex.map(one, jobs, chunksize=per_run)):
+        for i, res in enumerate(ex.map(one, jobs, chunksize=max(1, min(per_run, len(jobs) // (4 * a.jobs) or 1)))):
             rows += res
             if i % 200 == 0:
                 print(f"{i}/{len(jobs)}", flush=True)

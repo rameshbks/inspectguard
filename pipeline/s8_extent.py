@@ -106,7 +106,7 @@ def main(runs_dir, out):
                                         property_correct=("property_correct", "sum"),
                                         latency_median_s=("latency_s", "median"), latency_max_s=("latency_s", "max"))
     txt = ["# PROTOCOL_S8 deviation D1: episode extent for long-lived sessions (declared after the runs)\n",
-           __doc__.split("usage")[0].strip(), "\n## Episodes (extent definition)\n", E.round(1).to_markdown(index=False),
+           __doc__.split("usage")[0].strip(), "\n## Episodes (extent definition)\n", E.drop(columns=["onset", "end"]).round(1).to_markdown(index=False),
            "\n## Detection by rule\n", S.to_markdown(), "\n## False alarms (windows benign under D1)\n",
            pd.DataFrame(fa).to_markdown(index=False), "\n## Per episode\n", R.to_markdown(index=False)]
     open(out, "w").write("\n".join(txt) + "\n")

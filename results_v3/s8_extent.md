@@ -13,63 +13,63 @@ pair overlapping the episode). Detector outputs are read from the ledgers of pip
 
 ## Episodes (extent definition)
 
-| run               | phase   |   onset_rel_apply |   dur_s | pair       | prop       |       onset |         end |   n |
-|:------------------|:--------|------------------:|--------:|:-----------|:-----------|------------:|------------:|----:|
-| S8_s51_1796566593 | apply   |               1.7 |     0.6 | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | revert  |             303.2 |   106.6 | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   6 |
-| S8_s51_1796566593 | other   |             516.2 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | other   |             639.1 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | other   |             762   |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | other   |             884.9 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | other   |            1007.8 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | other   |            1130.7 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s51_1796566593 | hold    |               2.5 |   301.1 | app>db     | waypoint   | 1.79657e+09 | 1.79657e+09 |   6 |
-| S8_s51_1796566593 | apply   |               1.6 |     3   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | revert  |             303.1 |   116.1 | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | other   |             533.8 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | other   |             656.7 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | other   |             779.6 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | other   |             902.5 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | other   |            1025.3 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s51_1796566593 | hold    |               4   |   300.7 | app>onprem | waypoint   | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s52_1796571741 | revert  |             349.1 |   106.1 | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   6 |
-| S8_s52_1796571741 | other   |             561.7 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s52_1796571741 | other   |             684.6 |     0   | app>db     | continuity | 1.79657e+09 | 1.79657e+09 |   5 |
-| S8_s52_1796571741 | hold    |               2.1 |   347.6 | app>db     | waypoint   | 1.79657e+09 | 1.79657e+09 |   6 |
-| S8_s52_1796571741 | apply   |               2.3 |     2.1 | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s52_1796571741 | revert  |             349.9 |   114.8 | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s52_1796571741 | other   |             579.3 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s52_1796571741 | other   |             702.2 |     0   | app>onprem | continuity | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s52_1796571741 | hold    |               5.5 |   345   | app>onprem | waypoint   | 1.79657e+09 | 1.79657e+09 |   4 |
-| S8_s53_1796577128 | revert  |             339.2 |   105.3 | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s53_1796577128 | other   |             551   |     0   | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   5 |
-| S8_s53_1796577128 | other   |             673.9 |     0   | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   5 |
-| S8_s53_1796577128 | hold    |               2.2 |   337.1 | app>db     | waypoint   | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s53_1796577128 | apply   |               1.9 |     4.9 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   3 |
-| S8_s53_1796577128 | revert  |             339.6 |   118.5 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s53_1796577128 | other   |             568.6 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s53_1796577128 | other   |             691.5 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s53_1796577128 | hold    |               2.2 |   338.2 | app>onprem | waypoint   | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s54_1796579771 | revert  |             507.1 |   108.5 | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s54_1796579771 | other   |             718   |     4.1 | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s54_1796579771 | other   |             840.9 |     4.1 | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s54_1796579771 | hold    |               2.5 |   504   | app>db     | waypoint   | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s54_1796579771 | apply   |               2.5 |     1.8 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s54_1796579771 | revert  |             507.2 |   117.8 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s54_1796579771 | other   |             735.6 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s54_1796579771 | other   |             858.5 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s54_1796579771 | hold    |               4.2 |   503.4 | app>onprem | waypoint   | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | revert  |             302.7 |   107.7 | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s55_1796582356 | other   |             516.8 |     0   | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   5 |
-| S8_s55_1796582356 | other   |             639.7 |     0   | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   5 |
-| S8_s55_1796582356 | other   |             762.6 |     0   | app>db     | continuity | 1.79658e+09 | 1.79658e+09 |   5 |
-| S8_s55_1796582356 | hold    |               2.4 |   300.3 | app>db     | waypoint   | 1.79658e+09 | 1.79658e+09 |   6 |
-| S8_s55_1796582356 | apply   |               2.4 |     3.8 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | revert  |             302.4 |   117.3 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | other   |             530.3 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | other   |             653.2 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | other   |             776.1 |     4.1 | app>onprem | continuity | 1.79658e+09 | 1.79658e+09 |   4 |
-| S8_s55_1796582356 | hold    |               6.2 |   297.7 | app>onprem | waypoint   | 1.79658e+09 | 1.79658e+09 |   4 |
+| run               | phase   |   onset_rel_apply |   dur_s | pair       | prop       |   n |
+|:------------------|:--------|------------------:|--------:|:-----------|:-----------|----:|
+| S8_s51_1796566593 | apply   |               1.7 |     0.6 | app>db     | continuity |   5 |
+| S8_s51_1796566593 | revert  |             303.2 |   106.6 | app>db     | continuity |   6 |
+| S8_s51_1796566593 | other   |             516.2 |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | other   |             639.1 |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | other   |             762   |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | other   |             884.9 |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | other   |            1007.8 |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | other   |            1130.7 |     0   | app>db     | continuity |   5 |
+| S8_s51_1796566593 | hold    |               2.5 |   301.1 | app>db     | waypoint   |   6 |
+| S8_s51_1796566593 | apply   |               1.6 |     3   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | revert  |             303.1 |   116.1 | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | other   |             533.8 |     0   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | other   |             656.7 |     0   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | other   |             779.6 |     0   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | other   |             902.5 |     0   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | other   |            1025.3 |     0   | app>onprem | continuity |   4 |
+| S8_s51_1796566593 | hold    |               4   |   300.7 | app>onprem | waypoint   |   4 |
+| S8_s52_1796571741 | revert  |             349.1 |   106.1 | app>db     | continuity |   6 |
+| S8_s52_1796571741 | other   |             561.7 |     0   | app>db     | continuity |   5 |
+| S8_s52_1796571741 | other   |             684.6 |     0   | app>db     | continuity |   5 |
+| S8_s52_1796571741 | hold    |               2.1 |   347.6 | app>db     | waypoint   |   6 |
+| S8_s52_1796571741 | apply   |               2.3 |     2.1 | app>onprem | continuity |   4 |
+| S8_s52_1796571741 | revert  |             349.9 |   114.8 | app>onprem | continuity |   4 |
+| S8_s52_1796571741 | other   |             579.3 |     0   | app>onprem | continuity |   4 |
+| S8_s52_1796571741 | other   |             702.2 |     0   | app>onprem | continuity |   4 |
+| S8_s52_1796571741 | hold    |               5.5 |   345   | app>onprem | waypoint   |   4 |
+| S8_s53_1796577128 | revert  |             339.2 |   105.3 | app>db     | continuity |   6 |
+| S8_s53_1796577128 | other   |             551   |     0   | app>db     | continuity |   5 |
+| S8_s53_1796577128 | other   |             673.9 |     0   | app>db     | continuity |   5 |
+| S8_s53_1796577128 | hold    |               2.2 |   337.1 | app>db     | waypoint   |   6 |
+| S8_s53_1796577128 | apply   |               1.9 |     4.9 | app>onprem | continuity |   3 |
+| S8_s53_1796577128 | revert  |             339.6 |   118.5 | app>onprem | continuity |   4 |
+| S8_s53_1796577128 | other   |             568.6 |     4.1 | app>onprem | continuity |   4 |
+| S8_s53_1796577128 | other   |             691.5 |     4.1 | app>onprem | continuity |   4 |
+| S8_s53_1796577128 | hold    |               2.2 |   338.2 | app>onprem | waypoint   |   4 |
+| S8_s54_1796579771 | revert  |             507.1 |   108.5 | app>db     | continuity |   6 |
+| S8_s54_1796579771 | other   |             718   |     4.1 | app>db     | continuity |   6 |
+| S8_s54_1796579771 | other   |             840.9 |     4.1 | app>db     | continuity |   6 |
+| S8_s54_1796579771 | hold    |               2.5 |   504   | app>db     | waypoint   |   6 |
+| S8_s54_1796579771 | apply   |               2.5 |     1.8 | app>onprem | continuity |   4 |
+| S8_s54_1796579771 | revert  |             507.2 |   117.8 | app>onprem | continuity |   4 |
+| S8_s54_1796579771 | other   |             735.6 |     4.1 | app>onprem | continuity |   4 |
+| S8_s54_1796579771 | other   |             858.5 |     4.1 | app>onprem | continuity |   4 |
+| S8_s54_1796579771 | hold    |               4.2 |   503.4 | app>onprem | waypoint   |   4 |
+| S8_s55_1796582356 | revert  |             302.7 |   107.7 | app>db     | continuity |   6 |
+| S8_s55_1796582356 | other   |             516.8 |     0   | app>db     | continuity |   5 |
+| S8_s55_1796582356 | other   |             639.7 |     0   | app>db     | continuity |   5 |
+| S8_s55_1796582356 | other   |             762.6 |     0   | app>db     | continuity |   5 |
+| S8_s55_1796582356 | hold    |               2.4 |   300.3 | app>db     | waypoint   |   6 |
+| S8_s55_1796582356 | apply   |               2.4 |     3.8 | app>onprem | continuity |   4 |
+| S8_s55_1796582356 | revert  |             302.4 |   117.3 | app>onprem | continuity |   4 |
+| S8_s55_1796582356 | other   |             530.3 |     4.1 | app>onprem | continuity |   4 |
+| S8_s55_1796582356 | other   |             653.2 |     4.1 | app>onprem | continuity |   4 |
+| S8_s55_1796582356 | other   |             776.1 |     4.1 | app>onprem | continuity |   4 |
+| S8_s55_1796582356 | hold    |               6.2 |   297.7 | app>onprem | waypoint   |   4 |
 
 ## Detection by rule
 
