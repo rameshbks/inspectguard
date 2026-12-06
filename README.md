@@ -9,7 +9,7 @@ Code, protocols and results for the ICAIC 2027 paper
 (R. Subramani, A. K. Mahamed, S. P. K. Mandapaka, New York University).
 
 Sanitized evaluation data (52 protocol-v3 runs, the diagnostic failover/overhead session, the S8/C8 runs):
-**Zenodo DOI: ZENODO_DOI** (see "Data" below).
+**Zenodo DOI: [10.5281/zenodo.24903122](https://doi.org/10.5281/zenodo.24903122)** (see "Data" below).
 
 ## What is here
 
@@ -94,7 +94,7 @@ Code: MIT (`LICENSE`). Data on Zenodo: CC BY 4.0.
 
 ## Citation
 
-If you use this code or data, please cite the paper (ICAIC 2027) and the Zenodo dataset (ZENODO_DOI).
+If you use this code or data, please cite the paper (ICAIC 2027) and the Zenodo dataset (https://doi.org/10.5281/zenodo.24903122).
 
 ## AI-assistance disclosure
 
