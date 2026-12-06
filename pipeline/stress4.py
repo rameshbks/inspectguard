@@ -22,6 +22,7 @@ from pipeline.evaluate import guard_band
 from pipeline.stress2 import make_drop
 
 W = 60.0
+VARIANTS = os.environ.get("IG_VARIANTS") == "1"
 STOCH = [("fw_loss", 0.05), ("fw_loss", 0.2), ("fw_loss", 0.5), ("fw_burst", 0.2), ("flow_loss", 0.5),
          ("flow_loss", 0.95), ("pair_loss", 0.5), ("lifecycle", 0.5), ("combined", 0)]
 DET = [("none", 0), ("fw_one_nva", 0)] + [("skew", s) for s in (-40, -20, -10, -5, 5, 10, 20, 40)]
@@ -49,6 +50,15 @@ def one(args):
     rules["v3"] = (w, c, a, state)
     r = causal.rule_v31(df)
     rules["v31"] = (r["way"], r["cont"], r["alert"], r["state"])
+    if VARIANTS:                                    # F10: continuity variants on top of v3.1 coverage evidence
+        D = df.invalid_drops_pair.values; Nn = np.maximum(np.nan_to_num(df.counter_pair.values), 1)
+        known = r["continuity_known"] == 1
+        for name, K in (("cov+D>100", D > 100), ("cov+D>20", D > 20), ("cov+D>50", D > 50),
+                        ("cov+rate>0.05", (D / Nn > 0.05) & (D > 5))):
+            K = K & known
+            al = (r["way"] == 1) | K
+            st = np.where(al, "violation", np.where(r["state"] == "violation", "healthy", r["state"]))
+            rules[name] = (r["way"], K.astype(int), al.astype(int), st)
     lo, hi = meta["t_start"], meta["t_start"] + meta["duration"]
     out = []
     for name, (fw_, fc_, al, st) in rules.items():
