@@ -4,6 +4,7 @@ Inputs per run directory (Tier B; Tier A produces the same files via pipeline/oc
   flow_spoke.log, fw_nva1.log, fw_nva2.log, counters.jsonl, routes_*.log, meta.json
 """
 import glob
+import functools
 import ipaddress
 import json
 import os
@@ -28,6 +29,7 @@ MATCH_TOL = float(os.environ.get("INSPECTGUARD_MATCH_TOL", "30"))
 # A 5-tuple with an ephemeral client port does not repeat within 30 s, so the wider window does not mis-match.
 
 
+@functools.lru_cache(maxsize=65536)
 def zone(ip):
     a = ipaddress.ip_address(ip)
     for z, nets in ZONES.items():

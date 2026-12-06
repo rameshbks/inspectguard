@@ -195,7 +195,10 @@ def analyse(run_dir):
             syn_delivered = bool(got(dst_ep, "syn"))
             sa_delivered = bool(got("app", "synack"))
             # waypoint: a packet reached its endpoint although no appliance saw it
-            way = (syn_delivered and not fw_syn) or (sa_delivered and not fw_sa)
+            w_new = bool(syn_delivered and not fw_syn)          # F03: initial SYN uninspected
+            w_reply = bool(sa_delivered and not fw_sa)          # F03: return handshake uninspected
+            w_est = False                                       # F03: established data uninspected
+            way = w_new or w_reply
             t_way = g[0] if way else None
             # v3: established-session data segments delivered with no appliance having received them (+-1 s)
             ep_psh = sorted(x[0] for w_ in (dst_ep, "app") for x in got(w_, "psh", "In"))
@@ -203,7 +206,7 @@ def analyse(run_dir):
                 fw_psh = sorted(x[0] for n in ("nva1", "nva2") for x in got(n, "psh", "In"))
                 unseen = [t for t in ep_psh if not _near(fw_psh, t, PSH_TOL)]
                 if len(unseen) >= 2:          # a single unmatched segment can be capture jitter
-                    way = True
+                    way = True; w_est = True
                     t_way = min(t_way, unseen[0]) if t_way is not None else unseen[0]
             # continuity: some appliance received a packet of this connection and did not forward it
             drops = [(n, got(n, "synack", "In")[0][0]) for n in fw_sa - fw_syn
@@ -228,8 +231,8 @@ def analyse(run_dir):
             else:
                 cause = "confirmed" if any(_near(sorted(inv[n].get(key, [])), t, INV_TOL) for n, t in drops) \
                     else "unconfirmed"
-            conns.append(dict(pair=pair_of(key[0], key[2]), t=g[0], t_way=t_way, cause=cause,
-                              waypoint=bool(way), continuity=cont,
+            conns.append(dict(key="|".join(map(str, key)), pair=pair_of(key[0], key[2]), t=g[0], t_way=t_way, cause=cause,
+                              waypoint=bool(way), continuity=cont, w_new=w_new, w_reply=w_reply, w_est=w_est,
                               fw=first_fw or "", ttl_dst=ttl_dst[0] if ttl_dst else None,
                               t_psh=min([x[0] for n in ("nva1", "nva2") for x in got(n, "psh", "In")], default=None)))
     return conns
@@ -299,11 +302,17 @@ def main(run_dir):
                waypoint_conns=sum(c["waypoint"] for c in conns),
                waypoint_established_conns=sum(bool(c["waypoint"] and c.get("t_way") and c["t_way"] > c["t"] + 1)
                                               for c in conns),
+               w_new_conns=sum(c["w_new"] for c in conns), w_reply_conns=sum(c["w_reply"] for c in conns),
+               w_est_conns=sum(c["w_est"] for c in conns),
                continuity_conns=sum(c["continuity"] for c in conns),
                continuity_confirmed=sum(c["cause"] == "confirmed" for c in conns),
                continuity_unconfirmed=sum(c["cause"] == "unconfirmed" for c in conns),
                capture_drops=capture_stats(run_dir), clock=clock_maps(run_dir)[1], ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
     json.dump(res, open(os.path.join(run_dir, "gt_episodes.json"), "w"), indent=1)
+    import csv                                  # F03: per-connection evidence ledger (supplementary)
+    cols = ["key", "pair", "t", "t_way", "waypoint", "w_new", "w_reply", "w_est", "continuity", "cause", "fw", "ttl_dst"]
+    with open(os.path.join(run_dir, "gt_connections.csv"), "w", newline="") as fh:
+        wr = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); wr.writeheader(); wr.writerows(conns)
     return res
 
 

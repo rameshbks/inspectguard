@@ -207,9 +207,14 @@ def counter_series(run_dir):
     def get(field):
         return np.array([sum(r.get(n, {}).get(field, 0) for n in ("nva1", "nva2")) for r in rows])
     present = {k for r in rows[:5] for n in ("nva1", "nva2") for k in r.get(n, {})}
-    return t, {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem",
-                                   "cn_app_db", "cn_app_onprem")
-               if f in present or f in ("invalid_drop", "allowed_new")}
+    out = {f: get(f) for f in ("invalid_drop", "allowed_new", "conn_new", "inv_app_db", "inv_app_onprem",
+                               "cn_app_db", "cn_app_onprem")
+           if f in present or f in ("invalid_drop", "allowed_new")}
+    for f in ("cn_app_db", "cn_app_onprem"):            # per-appliance unique counters (v3.1 heartbeat)
+        if f in present:
+            for n in ("nva1", "nva2"):
+                out[f"{f}@{n}"] = np.array([r.get(n, {}).get(f, 0) for r in rows])
+    return t, out
 
 
 def delta_span(t, v, a, b, now):
@@ -238,15 +243,46 @@ def _pair_of(key):
     return PAIR_NAME.get((zone(key[0]), zone(key[1])))
 
 
+_CACHE = {}
+
+
+def _cached(fn, *args):
+    """Per-process memo of parsed inputs (replay studies build the same run many times). Returns deep-enough copies:
+    callers append to / filter these lists and the matcher keys on object identity, so dicts are copied too."""
+    k = (fn.__name__,) + args
+    if k not in _CACHE:
+        if len(_CACHE) > 64:
+            _CACHE.clear()
+        _CACHE[k] = fn(*args)
+    v = _CACHE[k]
+    if isinstance(v, list):
+        return [dict(x) for x in v]
+    if isinstance(v, tuple) and len(v) == 2 and isinstance(v[0], dict):      # flow_index
+        return tuple(defaultdict(list, {k_: [dict(r) for r in rs] for k_, rs in d.items()}) for d in v)
+    return v
+
+
 def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, drop_fn=None, emulate_unique=False,
           pre_fn=None):
     """emulate_unique: for runs recorded before protocol v3 (no per-pair unique counter), emulate the counter from the
     complete firewall log BEFORE any replay degradation (in healthy recorded runs the log is complete). Only for replay
     studies; never used on v3 runs."""
     meta = load_meta_v2(run_dir)
-    online = drop_fn is None and pre_fn is None      # replay studies keep the offline session view (Sec. 8.12)
+    # online (causal) session view unless REALITY is changed by pre_fn (bypass/volume sensitivity replay).
+    # Telemetry degradations (drop_fn) are applied to raw flow RECORDS before causal session assembly.
+    online = pre_fn is None
     if online:
-        fidx, ridx = flow_index(run_dir, spoke_cidr)
+        fidx, ridx = _cached(flow_index, run_dir, spoke_cidr)
+        if drop_fn:
+            recs = [dict(r, _dir="f", _k=k) for k, rs in fidx.items() for r in rs] + \
+                   [dict(r, _dir="r", _k=k) for k, rs in ridx.items() for r in rs]
+            recs, fw_tmp = drop_fn(recs, [])
+            fidx, ridx = defaultdict(list), defaultdict(list)
+            for r in recs:
+                (fidx if r["_dir"] == "f" else ridx)[r["_k"]].append(r)
+            for d_ in (fidx, ridx):
+                for k in d_:
+                    d_[k].sort(key=lambda r: r["start"])
         flows = []
         for k, recs in fidx.items():                  # first-record view, only to index keys by pair and time
             flows += [dict(key=k, start=r["start"], ingested=r["ingested"]) for r in recs]
@@ -254,8 +290,8 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
         flows = flow_sessions(run_dir, spoke_cidr)
     fw = []
     for n in ("nva1", "nva2"):
-        fw += fw_sessions(os.path.join(run_dir, f"fw_{n}.log"), n)
-    denies = deny_sessions(run_dir)
+        fw += _cached(fw_sessions, os.path.join(run_dir, f"fw_{n}.log"), n)
+    denies = _cached(deny_sessions, run_dir)
     if pre_fn:          # replay of a changed REALITY (bypass, volume): applied before the unique counter is emulated
         flows, fw = pre_fn(flows, fw)
     emu = defaultdict(list)
@@ -267,15 +303,28 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
         for p in emu:
             emu[p].sort()
     if drop_fn:
-        flows, fw = drop_fn(flows, fw)
+        if online:
+            _, fw = drop_fn([], fw)       # flow records were already degraded above
+        else:
+            flows, fw = drop_fn(flows, fw)
     fw += denies
     logged_by_pair = defaultdict(list)          # forwarded or denied NEW events per pair (v3 completeness numerator)
+    logged_by_pair_nva = defaultdict(list)      # forwarded NEW events per (pair, appliance) (v3.1 heartbeat)
     for x in fw:
         p = _pair_of(x["key"])
         if p and not x["pre_existing"]:
             logged_by_pair[p].append(x["t_new"])
-    for p in logged_by_pair:
-        logged_by_pair[p].sort()
+            if x["fw"] in ("nva1", "nva2"):
+                logged_by_pair_nva[(p, x["fw"])].append(x["t_new"])
+    for d_ in (logged_by_pair, logged_by_pair_nva):
+        for p in d_:
+            d_[p].sort()
+    fw_by_key = defaultdict(list)               # for the clock-offset diagnostic (v3.1)
+    for x in fw:
+        if not x["pre_existing"] and x["fw"] != "deny":
+            fw_by_key[x["key"]].append(x["t_new"])
+    for k_ in fw_by_key:
+        fw_by_key[k_].sort()
     matcher = Matcher(fw)
     fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and s["fw"] != "deny"
                      and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
@@ -314,6 +363,17 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                     on2 += m["fw"] == "nva2"
             n = len(cur)
             cov = matched / n if n else None
+            # v3.1 clock diagnostic: offset of the nearest firewall NEW of the same 5-tuple within +-300 s
+            offs = []
+            for f in cur[:60]:
+                ts = fw_by_key.get(f["key"])
+                if ts:
+                    i = bisect_left(ts, f["start"])
+                    cand = [ts[j] - f["start"] for j in (i - 1, i) if 0 <= j < len(ts) and ts[j] <= T]
+                    cand = [d_ for d_ in cand if abs(d_) <= 300]
+                    if cand:
+                        offs.append(min(cand, key=abs))
+            clk_off = float(np.median(offs)) if len(offs) >= 5 else np.nan
             drops = delta(ct, cv["invalid_drop"], w0, w1, T)
             pc = "inv_" + pair.replace(">", "_")
             drops_pair = delta(ct, cv[pc], w0, w1, T) if pc in cv else drops   # v2: per-pair counter exists
@@ -338,6 +398,16 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 N_p = bisect_left(ep, w1) - bisect_left(ep, w0) if ct[-1] >= w1 - 5 else None
             else:
                 N_p = None
+            # v3.1 per-appliance heartbeat: counter increase vs logged NEW events on each appliance
+            per = {}
+            for nv in ("nva1", "nva2"):
+                cn_ = f"{cname}@{nv}"
+                if cn_ in cv:
+                    Nx, sa_, sb_ = delta_span(ct, cv[cn_], w0, w1, T)
+                    lx = logged_by_pair_nva.get((pair, nv), [])
+                    per[nv] = (Nx, bisect_right(lx, sb_) - bisect_right(lx, sa_))
+                else:
+                    per[nv] = (None, None)
             rows.append(dict(
                 run=meta["run_id"], scenario=meta["scenario"], seed=meta["seed"], kind=meta["kind"], pair=pair,
                 t=w0, decision_t=T, n_new=n, matched=matched,
@@ -349,6 +419,9 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 invalid_drops=0 if drops is None else drops,
                 invalid_drops_pair=0 if drops_pair is None else drops_pair, degraded=degraded,
                 logged_pair=L_p, counter_pair=np.nan if N_p is None else N_p, drops_missing=drops_pair is None,
+                N_nva1=np.nan if per["nva1"][0] is None else per["nva1"][0], L_nva1=per["nva1"][1],
+                N_nva2=np.nan if per["nva2"][0] is None else per["nva2"][0], L_nva2=per["nva2"][1],
+                clock_offset=clk_off, n_offsets=len(offs),
                 label=label(meta, pair, w0, w1)))
     return pd.DataFrame(rows), meta
 
@@ -445,6 +518,65 @@ def rule_v3(df):
                      np.where((df.n_new == 0) & (D == 0), "no_traffic", "healthy")))
     return (way.values.astype(int), cont.values.astype(int), (alert & ~degraded).values.astype(int),
             alert.values.astype(int), state, ub.values, Ct.values, k.values)
+
+
+CLOCK_TOL = 15.0       # v3.1: |firewall - flow-log| offset beyond half the 30-s match window makes coverage unknown
+APPLIANCE_MIN = 5      # v3.1: an appliance with >= 5 counted connections must have logged >= half of them
+
+
+def rule_v31(df):
+    """Rule v3.1 (post-campaign, replay-evaluated; NOT the frozen rule): explicit verdict and reason for every
+    pair-window, with independent health for the two properties.
+      coverage  : unknown if the pair counter is missing, kappa_p < 0.5, an active appliance logged < 50% of its
+                  counted connections (log/collector failure), or the firewall clock is offset > 15 s from flow
+                  logs; otherwise W = Clopper-Pearson form of Eq. 1 < 0.95 (n > 0), or no_new_sessions (n = 0).
+      continuity: unknown if the pair drop counter is missing; otherwise K as in v3 (H, S terms need kappa_p>=0.5).
+      verdict   : violation if a reliable property alarms; degraded if any property is unknown and none alarms;
+                  no_traffic if n = 0, N_p = 0 and D_p = 0; healthy otherwise. Missing evidence is never healthy."""
+    from scipy.stats import beta
+    n = df.n_new.values.astype(float); m = df.matched.values.astype(float)
+    N = df.counter_pair.values; L = df.logged_pair.values
+    k = np.where(np.isnan(N), np.nan, np.where(N > 0, np.minimum(1.0, L / np.maximum(N, 1)), 1.0))
+    ks = np.where(np.isnan(k) | (k <= 0), 1e-9, k)
+    cpu = np.where(m >= n, 1.0, beta.ppf(0.99, m + 1, np.maximum(n - m, 1)))
+    Ct = (m / np.maximum(n, 1)) / ks
+    U = cpu / ks + Z_ONE_SIDED * Ct * np.sqrt(np.clip(1 - ks, 0, None) / (ks * np.maximum(N, 1)))
+    reasons = [[] for _ in range(len(df))]
+    cov_unknown = np.zeros(len(df), bool)
+    def flag(mask, why):
+        for i in np.where(mask)[0]:
+            reasons[i].append(why)
+        return mask
+    cov_unknown |= flag(np.isnan(N), "counter_missing")
+    cov_unknown |= flag(~np.isnan(k) & (k < MIN_COMPLETENESS), "low_completeness")
+    for nv in ("nva1", "nva2"):
+        Nx = df[f"N_{nv}"].values; Lx = df[f"L_{nv}"].astype(float).values
+        bad = ~np.isnan(Nx) & (Nx >= APPLIANCE_MIN) & (Lx < 0.5 * Nx)
+        cov_unknown |= flag(bad, f"{nv}_log_missing")
+    clk = df.clock_offset.values
+    # trust the offset only if most sampled sessions have a nearby firewall event (true skew), not a few reused
+    # 5-tuples among bypassed sessions
+    share = df.n_offsets.values / np.maximum(np.minimum(n, 60), 1)
+    cov_unknown |= flag(~np.isnan(clk) & (np.abs(clk) > CLOCK_TOL) & (share >= 0.5), "clock_offset")
+    W = (n > 0) & (U < 0.95) & ~cov_unknown
+    D = df.invalid_drops_pair.values
+    cont_unknown = flag(df.drops_missing.values.astype(bool), "drop_counter_missing")
+    okk = ~cov_unknown & ~np.isnan(k) & (k >= MIN_COMPLETENESS)
+    K = ((D > 100) | (okk & (df.halfopen_bypass_frac.values > 0.2) & (D > 20))
+         | (okk & (df.share_shift.values > 0.3) & (D > 20))) & ~cont_unknown
+    alarm = W | K
+    no_traffic = (n == 0) & (np.nan_to_num(N) == 0) & (D == 0)
+    state = np.where(alarm, "violation", np.where(cov_unknown | cont_unknown, "degraded",
+                     np.where(no_traffic, "no_traffic", "healthy")))
+    for i in np.where(~alarm & ~cov_unknown & (n == 0) & ~no_traffic)[0]:
+        reasons[i].append("no_new_sessions")
+    for i in np.where(W)[0]:
+        reasons[i].append("coverage_bound")
+    for i in np.where(K)[0]:
+        reasons[i].append("pair_drops")
+    return dict(way=W.astype(int), cont=K.astype(int), alert=alarm.astype(int), state=state, U=U, Ct=Ct, k=k,
+                coverage_known=(~cov_unknown).astype(int), continuity_known=(~cont_unknown).astype(int),
+                reason=[";".join(r) if r else "" for r in reasons])
 
 
 def properties(df):

@@ -45,6 +45,11 @@ def one(args):
         w, c, a, anyal, state, ub, Ct, k = causal.rule_v3(df)
         df["fW"], df["fC"], df["alert"], df["alert_any"], df["state"] = w, c, a, anyal, state
         df["ub"], df["cov_corr"], df["kappa_pair"] = ub, Ct, k
+    elif rule == "v31":
+        r = causal.rule_v31(df)
+        df["fW"], df["fC"], df["alert"], df["alert_any"], df["state"] = r["way"], r["cont"], r["alert"], r["alert"], r["state"]
+        df["ub"], df["cov_corr"], df["kappa_pair"], df["reason"] = r["U"], r["Ct"], r["k"], r["reason"]
+        df["coverage_known"], df["continuity_known"] = r["coverage_known"], r["continuity_known"]
     else:
         w, c, a = causal.rule_v21(df)
         deg = df.degraded.astype(bool).values
@@ -66,7 +71,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", nargs="+", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--rule", choices=["v21", "v3"], default="v3")
+    ap.add_argument("--rule", choices=["v21", "v3", "v31"], default="v3")
     ap.add_argument("--emulate-unique", action="store_true")
     a = ap.parse_args()
     seen, runs = set(), []
