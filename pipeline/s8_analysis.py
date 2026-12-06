@@ -2,7 +2,9 @@
 import glob, json, os, subprocess, sys
 import numpy as np, pandas as pd
 import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
-runs = sorted(glob.glob(sys.argv[1] + '/*_s5*[0-9]')); out = sys.argv[2]
+PAT = sys.argv[3] if len(sys.argv) > 3 else '/*_s5*[0-9]'          # S8b: '/*_s6*[0-9]'
+PREFIX = sys.argv[4] if len(sys.argv) > 4 else 'res_s8_'
+runs = sorted(glob.glob(sys.argv[1] + PAT)); out = sys.argv[2]
 env = dict(os.environ, INSPECTGUARD_INTENT='policy/intent_oci.json')
 rows = []
 for r in runs:
@@ -22,8 +24,8 @@ for r in runs:
 R = pd.DataFrame(rows); print(R.to_string(index=False))
 res = {}
 for rule in ('v3', 'v31', 'v32'):
-    d = f'res_s8_{rule}'
-    subprocess.run(['python3', '-m', 'pipeline.ledger', '--rule', rule, '--runs', sys.argv[1] + '/*_s5*[0-9]', '--out', d], env=env, capture_output=True)
+    d = f'{PREFIX}{rule}'
+    subprocess.run(['python3', '-m', 'pipeline.ledger', '--rule', rule, '--runs', sys.argv[1] + PAT, '--out', d], env=env, capture_output=True)
     e = pd.read_csv(f'{d}/episodes_ledger.csv'); e = e[e.included]; w = pd.read_csv(f'{d}/windows.csv')
     e['scen'] = e.run.str.split('_').str[0]
     s8 = e[e.scen == 'S8']

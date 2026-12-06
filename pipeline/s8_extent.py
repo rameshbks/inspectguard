@@ -9,7 +9,8 @@ revert is taken from kernel invalid-state drops (IG-INV) of established connecti
 Windows are relabelled with the frozen guard band; detection uses the frozen matching (an alert window on the same
 pair overlapping the episode). Detector outputs are read from the ledgers of pipeline.s8_analysis.
 
-usage: python3 -m pipeline.s8_extent <runs dir> <out.md>
+usage: python3 -m pipeline.s8_extent '<runs glob>' <ledger prefix, e.g. res_s8_> <out.md>
+  (ledgers <prefix>v3, <prefix>v31, <prefix>v32 from pipeline.s8_analysis)
 """
 import glob, json, os, sys
 from collections import defaultdict
@@ -67,8 +68,27 @@ def episodes(ext):
     return eps
 
 
-def main(runs_dir, out):
-    runs = sorted(glob.glob(runs_dir + "/*_s5*[0-9]"))
+def ci(k, n):
+    """Exact two-sided 95% Clopper-Pearson interval."""
+    from scipy.stats import beta
+    lo = 0.0 if k == 0 else beta.ppf(0.025, k, n - k + 1)
+    hi = 1.0 if k == n else beta.ppf(0.975, k + 1, n - k)
+    return f"{lo:.3f}-{hi:.3f}"
+
+
+def variants(w):
+    """Pre-registered secondary disruption variants (PROTOCOL_S8b Sec. 5) on top of v3.1 windows."""
+    D = w.invalid_drops_pair.fillna(0).values; N = w.counter_pair.fillna(0).clip(lower=1).values
+    known = (w.continuity_known == 1).values if "continuity_known" in w else True
+    out = {}
+    for name, K in (("v31+D>20", D > 20), ("v31+rate>0.05", (D / N > 0.05) & (D > 5))):
+        K = K & known
+        out[name] = w.assign(fC=(w.fC.astype(bool) | K).astype(int), alert=((w.alert == 1) | K).astype(int))
+    return out
+
+
+def main(runs_glob, res_prefix, out):
+    runs = sorted(glob.glob(runs_glob))
     E = []
     for r in runs:
         for e in episodes(extents(r)):
@@ -79,9 +99,11 @@ def main(runs_dir, out):
                           onset_rel_apply=round(e["onset"] - ev.get("apply", 0), 1), dur_s=round(e["end"] - e["onset"], 1), **e))
     E = pd.DataFrame(E)
     rows, fa = [], []
-    for rule in ("v3", "v31", "v32"):
-        w = pd.read_csv(f"res_s8_{rule}/windows.csv")
-        lab, y = [], []
+    W31 = pd.read_csv(f"{res_prefix}v31/windows.csv")
+    tables = {rule: pd.read_csv(f"{res_prefix}{rule}/windows.csv") for rule in ("v3", "v31", "v32")}
+    tables.update(variants(W31))
+    for rule, w in tables.items():
+        y = []
         for _, x in w.iterrows():
             g = E[(E.run == x.run) & (E.pair == x.pair)] if len(E) else E
             ov = [max(0, min(x.t + W, v.end) - max(x.t, v.onset)) for v in g.itertuples()]
@@ -93,25 +115,39 @@ def main(runs_dir, out):
             g = w[(w.run == v.run) & (w.pair == v.pair) & (w.t < v.end) & (w.t + W > v.onset) & (w.alert == 1)]
             col = "fW" if v.prop == "waypoint" else "fC"
             first = g.decision_t.min() if len(g) else None
-            rows.append(dict(rule=rule, run=v.run, pair=v.pair, prop=v.prop, phase=v.phase, dur_s=round(v.end - v.onset), conns=v.n,
-                             detected=len(g) > 0, property_correct=bool((g[col] == 1).any()) if len(g) else False,
+            rows.append(dict(rule=rule, run=v.run, pair=v.pair, prop=v.prop, phase=v.phase, dur_s=round(v.end - v.onset),
+                             conns=v.n, detected=len(g) > 0,
+                             property_correct=bool((g[col] == 1).any()) if len(g) else False,
                              latency_s=round(first - v.onset) if first is not None else None))
         b = w[w.y2 == 0]
-        fa.append(dict(rule=rule, benign_windows=len(b), pair_hours=round(len(b) / 60, 2),
-                       false_alarms=int(b.alert.sum()), C8_false_alarms=int(b[b.run.str.startswith("C8")].alert.sum()),
+        n_fa = int(b.alert.sum()); ph = len(b) / 60
+        from scipy.stats import chi2
+        fa.append(dict(rule=rule, benign_windows=len(b), pair_hours=round(ph, 2), false_alarms=n_fa,
+                       fa_per_h=round(n_fa / ph, 3) if ph else None,
+                       fa_upper95_per_h=round(chi2.ppf(0.95, 2 * n_fa + 2) / 2 / ph, 3) if ph else None,
+                       C8_false_alarms=int(b[b.run.str.startswith("C8")].alert.sum()),
                        E_alarms_benign=0 if "reason" not in b else int(b.reason.fillna("").str.contains("established_uninspected").sum())))
     R = pd.DataFrame(rows)
-    R = R.merge(E[["run", "pair", "prop", "onset", "phase"]].assign(onset=E.onset.round(3)), how="left", left_on=["run","pair","prop","onset_key"], right_on=["run","pair","prop","onset"]) if False else R
     S = R.groupby(["rule", "prop", "phase"]).agg(episodes=("run", "size"), detected=("detected", "sum"),
-                                        property_correct=("property_correct", "sum"),
-                                        latency_median_s=("latency_s", "median"), latency_max_s=("latency_s", "max"))
-    txt = ["# PROTOCOL_S8 deviation D1: episode extent for long-lived sessions (declared after the runs)\n",
-           __doc__.split("usage")[0].strip(), "\n## Episodes (extent definition)\n", E.drop(columns=["onset", "end"]).round(1).to_markdown(index=False),
-           "\n## Detection by rule\n", S.to_markdown(), "\n## False alarms (windows benign under D1)\n",
+                                                property_correct=("property_correct", "sum"),
+                                                latency_median_s=("latency_s", "median"), latency_max_s=("latency_s", "max"),
+                                                runs=("run", "nunique")).reset_index()
+    S["episode_CI95_property_correct"] = [ci(int(k), int(n)) for k, n in zip(S.property_correct, S.episodes)]
+    RL = R.groupby(["rule", "prop", "phase", "run"]).property_correct.all().reset_index().groupby(
+        ["rule", "prop", "phase"]).agg(runs=("run", "size"), runs_all_correct=("property_correct", "sum")).reset_index()
+    RL["run_CI95"] = [ci(int(k), int(n)) for k, n in zip(RL.runs_all_correct, RL.runs)]
+    txt = ["# S8 scoring with episode extent (D1; primary scoring of PROTOCOL_S8b)\n",
+           __doc__.split("usage")[0].strip(),
+           "\nRules v31+D>20 and v31+rate>0.05 are the secondary disruption variants (pre-registered in PROTOCOL_S8b; "
+           "exploratory for the first S8 campaign).\n",
+           "\n## Episodes (extent definition)\n", E.drop(columns=["onset", "end"]).round(1).to_markdown(index=False),
+           "\n## Detection by rule (episode level, exact 95% CI on property-correct)\n", S.to_markdown(index=False),
+           "\n## Run level (every episode of the phase property-correct in the run; exact 95% CI)\n", RL.to_markdown(index=False),
+           "\n## False alarms (windows benign under D1; Poisson one-sided 95% upper bound)\n",
            pd.DataFrame(fa).to_markdown(index=False), "\n## Per episode\n", R.to_markdown(index=False)]
     open(out, "w").write("\n".join(txt) + "\n")
-    print(E.round(1).to_string()); print(S.to_string()); print(pd.DataFrame(fa).to_string())
+    print(S.to_string()); print(RL.to_string()); print(pd.DataFrame(fa).to_string())
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3])
