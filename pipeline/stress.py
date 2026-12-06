@@ -1,6 +1,6 @@
 """Robustness of the detectors to imperfect telemetry, replayed on recorded Oracle runs (no new cloud runs).
 
-  python3 -m pipeline.stress --runs '/home/claude/tierA/*_17*[0-9]' --window 60 --out results_stress
+  python3 -m pipeline.stress --runs f'{DATA}/tierA/*_17*[0-9]' --window 60 --out results_stress
 
 Perturbations (each applied alone, fixed random seed):
   fw_loss p   : a fraction p of firewall sessions is missing from the firewall log (collector or log loss)
@@ -18,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import pandas as pd
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 
 from pipeline.evaluate import b2_rule, b4_hardened, b4_multi_rule, guard_band
 from pipeline.features import build

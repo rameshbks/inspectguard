@@ -3,10 +3,11 @@ invalid-state drop log lines per appliance (IG-INV) with TCP flags, relative to 
 import glob, json, re, sys
 from datetime import datetime
 import numpy as np, pandas as pd
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 RX = re.compile(r'^(\d+\.\d+) (nva\d) kernel: IG-INV .*?SRC=(\S+) DST=(\S+).*?SPT=(\d+) DPT=(\d+).*?RES=0x00 ([A-Z ]+?) URGP')
 L = ['# F16 N1 (synchronized failover) timeline: route updates vs invalid-state drops', '']
 tab = []
-for r in sorted(glob.glob('/home/claude/v3b[123]/N1_*[0-9]')):
+for r in sorted(glob.glob(f'{DATA}/v3b[123]/N1_*[0-9]')):
     m = json.load(open(r + '/meta.json')); t0 = m['t_start']
     ups = []
     for line in open(r + '/routes_oci.log'):

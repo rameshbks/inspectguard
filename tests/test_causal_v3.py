@@ -7,8 +7,9 @@ import pandas as pd
 import pytest
 
 from tests.test_causal import truncate
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 
-RUNS = sorted(glob.glob("/home/claude/v3b*/S2_s31_*[0-9]")) + sorted(glob.glob("/home/claude/v3b*/N1_s31_*[0-9]")) + sorted(glob.glob("/home/claude/v3b*/N4_s32_*[0-9]"))
+RUNS = sorted(glob.glob(f"{DATA}/v3b*/S2_s31_*[0-9]")) + sorted(glob.glob(f"{DATA}/v3b*/N1_s31_*[0-9]")) + sorted(glob.glob(f"{DATA}/v3b*/N4_s32_*[0-9]"))
 pytestmark = pytest.mark.skipif(not RUNS, reason="v3 campaign data not present")
 
 

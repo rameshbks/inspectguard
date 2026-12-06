@@ -5,3 +5,11 @@ results*/
 __pycache__/
 .pytest_cache/
 oci/env.rameshbks
+*.pyc
+runs_oci/
+res_*/
+out_*
+*.key
+*.pem
+oci/env.*
+!oci/env.example

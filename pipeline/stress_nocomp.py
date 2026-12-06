@@ -1,10 +1,11 @@
 import sys, os, json, glob
-sys.path.insert(0, '/home/claude/inspectguard')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from pipeline import causal
 from pipeline.stress2 import make_drop
 from pipeline.evaluate import guard_band
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 W = 60.0
 def one(run):
     t0 = json.load(open(os.path.join(run, 'meta.json')))['t_start']
@@ -21,7 +22,7 @@ def one(run):
         out[p] = (int((a[ben] == 1).sum()), int(nocorr[ben].sum()), ben.sum() * W / 3600)
     return out
 if __name__ == '__main__':
-    runs = sorted(glob.glob('/home/claude/stressV3/*'))
+    runs = sorted(glob.glob(f'{DATA}/stressV3/*'))
     with ProcessPoolExecutor(2) as ex:
         R = list(ex.map(one, runs))
     for p in (0.05, 0.2):

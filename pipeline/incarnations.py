@@ -1,6 +1,7 @@
 """F05: independent reference for the unique counter: distinct TCP incarnations (5-tuple + initial sequence number)
 of app-originated SYNs captured at either appliance, per run and pair; compared with the counter's run totals."""
 import glob, re, subprocess, sys, collections
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 RX = re.compile(r'(10\.0\.1\.\d+)\.(\d+) > (\d+\.\d+\.\d+\.\d+)\.(\d+): Flags \[S\], .*?seq (\d+)')
 rows = []
 cc = {}
@@ -9,7 +10,7 @@ for line in open(sys.argv[1]):            # counter_check output: run header lin
     if m: cur = m.group(1)
     m = re.search(r'(app>\w+): unique counter (\d+) vs captured first SYNs (\d+)', line)
     if m: cc[(cur, m.group(1))] = (int(m.group(2)), int(m.group(3)))
-for r in sorted(glob.glob('/home/claude/v3b[0123]/*_1796*[0-9]')):
+for r in sorted(glob.glob(f'{DATA}/v3b[0123]/*_1796*[0-9]')):
     inc = collections.defaultdict(set)
     for f in glob.glob(r + '/gt_nva*.log'):
         out = subprocess.run(['grep', '-h', 'Flags \\[S\\],', f], capture_output=True, text=True).stdout

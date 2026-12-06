@@ -2,12 +2,13 @@
 only the ground-truth episode construction varies (minimum connections, merge gap) and the guard band."""
 import glob, json, os, sys
 import numpy as np, pandas as pd
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 res = sys.argv[1]; out = sys.argv[2]
 w = pd.read_csv(f'{res}/windows.csv'); W = 60.0
 conns = {}
-for f in glob.glob('/home/claude/v3b[123]/*_1796*[0-9]/gt_connections.csv'):
+for f in glob.glob(f'{DATA}/v3b[123]/*_1796*[0-9]/gt_connections.csv'):
     d = pd.read_csv(f); conns[f.split('/')[-2]] = d
-meta = {r: json.load(open(glob.glob(f'/home/claude/v3b*/{r}/meta.json')[0])) for r in conns}
+meta = {r: json.load(open(glob.glob(f'{DATA}/v3b*/{r}/meta.json')[0])) for r in conns}
 def eps(d, prop, min_conn, gap):
     out = []
     if prop == 'waypoint':

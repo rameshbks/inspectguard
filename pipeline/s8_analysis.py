@@ -1,6 +1,7 @@
 """PROTOCOL_S8 analysis: isolation check, session survival, detection by v3 / v3.1 / v3.2, C8 false alarms."""
 import glob, json, os, subprocess, sys
 import numpy as np, pandas as pd
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 runs = sorted(glob.glob(sys.argv[1] + '/*_s5*[0-9]')); out = sys.argv[2]
 env = dict(os.environ, INSPECTGUARD_INTENT='policy/intent_oci.json')
 rows = []
@@ -21,7 +22,7 @@ for r in runs:
 R = pd.DataFrame(rows); print(R.to_string(index=False))
 res = {}
 for rule in ('v3', 'v31', 'v32'):
-    d = f'/home/claude/res_s8_{rule}'
+    d = f'res_s8_{rule}'
     subprocess.run(['python3', '-m', 'pipeline.ledger', '--rule', rule, '--runs', sys.argv[1] + '/*_s5*[0-9]', '--out', d], env=env, capture_output=True)
     e = pd.read_csv(f'{d}/episodes_ledger.csv'); e = e[e.included]; w = pd.read_csv(f'{d}/windows.csv')
     e['scen'] = e.run.str.split('_').str[0]

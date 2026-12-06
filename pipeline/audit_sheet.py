@@ -2,13 +2,14 @@
 by hand: example connections, where their SYN / SYN-ACK were captured, the kernel drop log line, and the alert."""
 import glob, json, sys
 import numpy as np, pandas as pd
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 res, out = sys.argv[1], sys.argv[2]
 e = pd.read_csv(f'{res}/episodes_ledger.csv'); e = e[e.included].sample(10, random_state=20261206)
 w = pd.read_csv(f'{res}/windows.csv')
 L = ['# Audit sheet: 10 random episodes (seed 20261206)', '',
      'For each episode: open the run folder, find the listed 5-tuples in gt_*.log (tcpdump text) and inv_nva*.log, and check the stated facts. Tick or note disagreement.', '']
 for i, (_, x) in enumerate(e.iterrows(), 1):
-    d = glob.glob(f'/home/claude/v3b*/{x.run}')[0]
+    d = glob.glob(f'{DATA}/v3b*/{x.run}')[0]
     c = pd.read_csv(f'{d}/gt_connections.csv')
     col = 'waypoint' if x.prop == 'waypoint' else 'continuity'
     tt = c.t_way.fillna(c.t) if col == 'waypoint' else c.t

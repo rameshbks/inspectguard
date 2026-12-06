@@ -1,7 +1,8 @@
 """Ablation of rule v3 on the fresh v3 campaign, from the ledger's per-window table (no re-collection)."""
 import sys, numpy as np, pandas as pd
-sys.path.insert(0, '/home/claude/inspectguard')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline.causal import wilson_upper, Z_ONE_SIDED
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 res = sys.argv[1]
 w = pd.read_csv(f'{res}/windows.csv'); e = pd.read_csv(f'{res}/episodes_ledger.csv'); e = e[e.included]
 D = w.invalid_drops_pair; k = w.kappa_pair; okk = (k >= 0.5).fillna(False)

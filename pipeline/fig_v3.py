@@ -1,12 +1,13 @@
 import glob, json, os, sys
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-sys.path.insert(0, '/home/claude/inspectguard')
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline import ground_truth as gt
-W = 60; out = '/home/claude/paper3'; os.makedirs(out, exist_ok=True)
-wins = pd.read_csv('/home/claude/res_v3_52/windows.csv')
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
+W = 60; out = 'paper_v4'; os.makedirs(out, exist_ok=True)
+wins = pd.read_csv('res_v3_52/windows.csv')
 rows = []
-runs = sorted(glob.glob('/home/claude/v3b[123]/S6*[0-9]')) + sorted(glob.glob('/home/claude/v3b[123]/S1_*[0-9]')) + sorted(glob.glob('/home/claude/v3b[123]/S4_*[0-9]'))
+runs = sorted(glob.glob(f'{DATA}/v3b[123]/S6*[0-9]')) + sorted(glob.glob(f'{DATA}/v3b[123]/S1_*[0-9]')) + sorted(glob.glob(f'{DATA}/v3b[123]/S4_*[0-9]'))
 for d in runs:
     r = os.path.basename(d); m = json.load(open(d + '/meta.json'))
     conns = gt.analyse(d)
@@ -33,7 +34,7 @@ ax.set_xscale('log'); ax.set_yscale('log'); ax.set_xlim(0.03, 1.2); ax.set_ylim(
 ax.set_xlabel('bypassed share measured from packets'); ax.set_ylabel('estimated share $1-\\tilde C$')
 ax.grid(lw=0.3, color='#dddddd'); ax.legend(frameon=False, loc='upper left', fontsize=7)
 fig.tight_layout(); fig.savefig(f'{out}/fig_calibration.pdf')
-e = pd.read_csv('/home/claude/res_v3_52/episodes_ledger.csv'); e = e[e.included & e.detected]
+e = pd.read_csv('results_v3/episodes_ledger.csv'); e = e[e.included & e.detected]
 lat = np.sort(e.latency.values)
 fig, ax = plt.subplots(figsize=(3.4, 1.9))
 ax.step(lat, np.arange(1, len(lat) + 1) / len(lat), where='post', color='black', lw=1.2)

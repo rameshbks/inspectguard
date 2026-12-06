@@ -7,8 +7,9 @@ import os
 import shutil
 
 import pytest
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
 
-RUN = os.environ.get("INSPECTGUARD_TEST_RUN", "/home/claude/tierA/S2_s5_1795528746")
+RUN = os.environ.get("INSPECTGUARD_TEST_RUN", f"{DATA}/tierA/S2_s5_1795528746")
 pytestmark = pytest.mark.skipif(not os.path.exists(os.path.join(RUN, "flowlogs.json")), reason="no recorded run")
 
 

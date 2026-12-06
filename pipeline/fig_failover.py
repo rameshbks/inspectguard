@@ -2,7 +2,8 @@ import json, re, sys
 from datetime import datetime
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-d = '/home/claude/live/N1_s41_1796557331'; out = sys.argv[1]
+import os as _os; DATA = _os.environ.get('IG_DATA', 'runs_oci')  # unpacked Zenodo archives
+d = f'{DATA}/live/N1_s41_1796557331'; out = sys.argv[1]
 m = json.load(open(d + '/meta.json')); te = [e['t'] for e in m['events'] if e['event'] == 'apply'][0]
 ups = [datetime.fromisoformat(mm.group(1)).timestamp() for line in open(d + '/routes_oci.log')
        for mm in [re.match(r'\[(.*?)\] UpdateRouteTable', line)] if mm]
