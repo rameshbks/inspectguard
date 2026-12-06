@@ -62,6 +62,11 @@ SCEN = {
     # S7 established-session bypass (v3, review P0-04): the S4 routes, while the runner pauses all NEW connections so
     # only persistent sessions, inspected when they started, now cross without any firewall
     "S7": lambda: state(app=[rule(ONPREM, DRG)], db=[], ingress=[]),
+    # S8 established-only bypass (review F17): the S4 routes, written to all tables IN PARALLEL (so long-lived sessions
+    # are not half-switched for ~24 s), while the runner holds the workload to its long-lived sessions only
+    "S8": lambda: state(app=[rule(ONPREM, DRG)], db=[], ingress=[]),
+    # C8 control for S8: the same hold period with healthy routes
+    "C8": lambda: state(),
     # N1 benign: failover to nva2 WITH conntrackd state sync (the runner commits the synced state before switching)
     "N1": lambda: state(nva_fwd=NVA2, nva_ret=NVA2),
     # N2-N4 benign operational events: routes stay healthy, the runner acts on hosts or traffic
@@ -70,6 +75,7 @@ SCEN = {
 META = {"S1": ("route_precedence", ["app>onprem"], 0), "S2": ("asymmetric_return", PAIRS, 0),
         "S3": ("ha_state_loss", PAIRS, 60), "S4": ("route_tamper", PAIRS, 0), "S5": ("coverage_gap", ["app>db"], 0),
         "S6": ("partial_bypass", ["app>db"], 0), "S7": ("established_session_bypass", PAIRS, 0),
+        "S8": ("established_only_bypass", PAIRS, 0), "C8": ("benign_established_only", [], 0),
         "N1": ("benign_synced_failover", [], 0), "N2": ("benign_app_outage", [], 0),
         "N3": ("benign_vpn_outage", [], 0), "N4": ("benign_deny_burst_idle", [], 0)}
 
@@ -97,9 +103,13 @@ def apply(name, prev=None):
     (fewer API calls, so the change lands closer to the planned time); otherwise all four are rewritten."""
     want = SCEN[name]()
     old = SCEN[prev]() if prev else {}
-    for k, rules in want.items():
-        if prev and old.get(k) == rules:
-            continue
+    todo = [(k, rules) for k, rules in want.items() if not (prev and old.get(k) == rules)]
+    if "S8" in (name, prev) and len(todo) > 1:     # all tables at once: the gap between them is ~1 s, not ~12 s each
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(len(todo)) as ex:
+            list(ex.map(lambda kr: _update(*kr), todo))
+        return time.time()
+    for k, rules in todo:
         _update(k, rules)
     return time.time()
 

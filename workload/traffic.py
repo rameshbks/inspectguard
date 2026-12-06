@@ -20,6 +20,10 @@ import time
 
 DST = json.loads(os.environ.get("IG_DST", '{"db": "10.40.2.15", "db2": "10.50.1.20"}'))  # Tier A: set IG_DST
 TIMEOUT = 2.0
+# S8/C8 (review F17): hold mode keeps only long-lived sessions; their number and read timeout are configurable so a
+# brief route-update gap does not break them (defaults = the v3 campaign workload)
+PERSIST = [int(x) for x in os.environ.get("IG_PERSIST", "4,2").split(",")]
+PERSIST_TIMEOUT = float(os.environ.get("IG_PERSIST_TIMEOUT", str(TIMEOUT)))
 # partial bypass (S6): a fraction IG_PARTIAL of db sessions use ALT src/dst addresses (routed around the firewall)
 ALT = json.loads(os.environ.get("IG_ALT", "{}"))
 PARTIAL = float(os.environ.get("IG_PARTIAL", "0"))
@@ -107,7 +111,7 @@ IDLE_FLAGS = None
 def poisson_loop(stop, rng, rate_fn, op, name, dst, out):
     while not stop.is_set():
         r = rate_fn()
-        if r <= 0 or (IDLE_FLAGS and flag(IDLE_FLAGS, "idle")):
+        if r <= 0 or (IDLE_FLAGS and (flag(IDLE_FLAGS, "idle") or flag(IDLE_FLAGS, "hold"))):
             time.sleep(0.5)
             continue
         time.sleep(rng.expovariate(r))
@@ -129,7 +133,11 @@ def persistent(stop, rng, dst, out, alt=False):
     while not stop.is_set():
         try:
             host, src = (ALT["dst"], (ALT["src"], 0)) if alt else (DST[dst], None)
-            with connect(host, 5432, TIMEOUT, src) as s:
+            while IDLE_FLAGS and flag(IDLE_FLAGS, "hold") and not stop.is_set():
+                time.sleep(0.5)       # hold mode: never open a new session (no reconnect after a break)
+            if stop.is_set():
+                break
+            with connect(host, 5432, PERSIST_TIMEOUT, src) as s:
                 f = s.makefile("rb")
                 log(out, op="persist_open", dst=dst, ok=True)
                 while not stop.is_set():
@@ -162,7 +170,7 @@ def main():
     ]
     for rate, op, name, dst in loops:
         threading.Thread(target=poisson_loop, args=(stop, random.Random(rng.random()), rate, op, name, dst, out), daemon=True).start()
-    for dst, k in (("db", 4), ("db2", 2)):
+    for dst, k in (("db", PERSIST[0]), ("db2", PERSIST[1])):
         n_alt = round(PARTIAL * k) if (dst == "db" and ALT) else 0
         for i in range(k):
             threading.Thread(target=persistent, args=(stop, random.Random(rng.random()), dst, out, i < n_alt),
@@ -173,6 +181,8 @@ def main():
         exfil_done = False
         while not stop.is_set():
             time.sleep(r.expovariate(1 / 20))
+            if flag(a.flags, "hold"):
+                continue
             threading.Thread(target=run_op, args=(bulk, "bulk", "db", out, r.randint(1, 5) * 1_000_000), daemon=True).start()
             if flag(a.flags, "exfil") and not exfil_done:
                 exfil_done = True

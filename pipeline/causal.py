@@ -50,7 +50,8 @@ def flow_records(run_dir):
         ing = datetime.fromisoformat(ing.replace("Z", "+00:00")).timestamp() if ing else d["endTime"] + 60
         yield dict(key=(d["sourceAddress"], d["destinationAddress"], int(d["sourcePort"]), int(d["destinationPort"]),
                         PROTO[d["protocol"]]), start=float(d["startTime"]), end=float(d["endTime"]),
-                   bytes=int(d.get("bytesOut", 0)), accepted=d.get("action", "ACCEPT") == "ACCEPT", ingested=ing)
+                   bytes=int(d.get("bytesOut", 0)), packets=int(d.get("packets", 0) or 0),
+                   accepted=d.get("action", "ACCEPT") == "ACCEPT", ingested=ing)
 
 
 def flow_index(run_dir, spoke_cidr):
@@ -243,6 +244,73 @@ def _pair_of(key):
     return PAIR_NAME.get((zone(key[0]), zone(key[1])))
 
 
+# ---------------------------------------------------------------- F17: per-connection accounting (rule v3.2)
+EST_MIN_PACKETS = 3      # a flow-log record must show at least this many packets
+EST_MIN_DURATION = 20.0  # ... over at least this long, so two distinct 10-s accounting samples bracket it
+EST_MIN_SESSIONS = 2     # alarm: >= 2 established sessions with traffic and no appliance packet increase
+EST_MIN_SHARE = 0.5      # ... that are at least half of the pair's established sessions with traffic
+
+
+def acct_series(run_dir):
+    """{nva: (times[], {(src, sport, dst, dport): {sample_index: orig+reply packets}})} from acct_<nva>.log, or None."""
+    out = {}
+    for n in ("nva1", "nva2"):
+        p = os.path.join(run_dir, f"acct_{n}.log")
+        if not os.path.exists(p):
+            continue
+        times, table = [], defaultdict(dict)
+        for line in open(p, errors="replace"):
+            if line.startswith("### "):
+                try:
+                    times.append(float(line[4:]))
+                except ValueError:
+                    pass
+                continue
+            f = line.split()
+            if len(f) == 6 and times:
+                try:
+                    table[(f[0], int(f[1]), f[2], int(f[3]))][len(times) - 1] = int(f[4]) + int(f[5])
+                except ValueError:
+                    pass
+        out[n] = (np.array(times), table)
+    return out or None
+
+
+def est_counts(acct, recs, w0, w1, T):
+    """Established sessions of one pair with flow-log traffic in [w0, w1) (records ingested by T), and how many of
+    them show NO packet increase on any appliance over the record's interval although an appliance tracked them
+    before the record started. Uses only accounting samples taken by T."""
+    known = unins = 0
+    seen = set()
+    for r in recs:
+        k = r["key"]; tk = (k[0], k[2], k[1], k[3])
+        if tk in seen or r["ingested"] > T or r["end"] <= w0 or r["start"] >= w1:
+            continue
+        if r["packets"] < EST_MIN_PACKETS or r["end"] - r["start"] < EST_MIN_DURATION:
+            continue
+        deltas, tracked = [], False
+        for n, (ts, table) in acct.items():
+            hist = table.get(tk)
+            if not hist:
+                continue
+            i0 = bisect_right(ts, r["start"]) - 1
+            i1 = bisect_left(ts, r["end"])
+            if i0 < 0 or i0 not in hist:
+                continue                      # this appliance did not track the session before the record
+            tracked = True
+            if i1 >= len(ts) or ts[i1] > T or i1 <= i0:
+                deltas.append(None); continue
+            later = [hist[j] for j in range(i1, min(len(ts), i1 + 3)) if j in hist and ts[j] <= T]
+            # entry no longer ESTABLISHED (closed normally, or expired) -> unknown, never "no increase"; a bypassed
+            # session stays ESTABLISHED with frozen counters
+            deltas.append((later[0] - hist[i0]) if later else None)
+        if not tracked or any(d is None for d in deltas):
+            continue
+        seen.add(tk); known += 1
+        unins += sum(d for d in deltas) == 0
+    return known, unins
+
+
 _CACHE = {}
 
 
@@ -319,6 +387,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
     for d_ in (logged_by_pair, logged_by_pair_nva):
         for p in d_:
             d_[p].sort()
+    acct = acct_series(run_dir) if online else None
     fw_by_key = defaultdict(list)               # for the clock-offset diagnostic (v3.1)
     for x in fw:
         if not x["pre_existing"] and x["fw"] != "deny":
@@ -339,6 +408,12 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
         if p in inspect and f["key"][4] == "tcp" and t0 <= f["start"] < t1:
             by_pair[p].append(f)
     rows = []
+    pair_keys = defaultdict(set)
+    if acct is not None:
+        for k_ in fidx:
+            p_ = _pair_of(k_)
+            if p_:
+                pair_keys[p_].add(k_)
     for pair in sorted(inspect):
         fl = sorted(by_pair[pair], key=lambda f: f["start"])
         fl_t = [f["start"] for f in fl]
@@ -374,6 +449,11 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                     if cand:
                         offs.append(min(cand, key=abs))
             clk_off = float(np.median(offs)) if len(offs) >= 5 else np.nan
+            if acct is not None:                  # F17 established-session evidence (rule v3.2)
+                recs = [r for k_ in pair_keys[pair] for r in fidx.get(k_, ()) if r["start"] < w1 and r["end"] > w0]
+                est_known, est_unins = est_counts(acct, recs, w0, w1, T)
+            else:
+                est_known = est_unins = np.nan
             drops = delta(ct, cv["invalid_drop"], w0, w1, T)
             pc = "inv_" + pair.replace(">", "_")
             drops_pair = delta(ct, cv[pc], w0, w1, T) if pc in cv else drops   # v2: per-pair counter exists
@@ -421,7 +501,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 logged_pair=L_p, counter_pair=np.nan if N_p is None else N_p, drops_missing=drops_pair is None,
                 N_nva1=np.nan if per["nva1"][0] is None else per["nva1"][0], L_nva1=per["nva1"][1],
                 N_nva2=np.nan if per["nva2"][0] is None else per["nva2"][0], L_nva2=per["nva2"][1],
-                clock_offset=clk_off, n_offsets=len(offs),
+                clock_offset=clk_off, n_offsets=len(offs), est_known=est_known, est_uninspected=est_unins,
                 label=label(meta, pair, w0, w1)))
     return pd.DataFrame(rows), meta
 
@@ -577,6 +657,25 @@ def rule_v31(df):
     return dict(way=W.astype(int), cont=K.astype(int), alert=alarm.astype(int), state=state, U=U, Ct=Ct, k=k,
                 coverage_known=(~cov_unknown).astype(int), continuity_known=(~cont_unknown).astype(int),
                 reason=[";".join(r) if r else "" for r in reasons])
+
+
+def rule_v32(df):
+    """Rule v3.2 = v3.1 plus the established-session test (review F17; frozen in PROTOCOL_S8.md before the S8 runs):
+    E = est_uninspected >= 2 and >= half of the pair's established sessions with traffic. E is a coverage property
+    (reported as waypoint, reason established_uninspected). Without accounting data (NaN) E is not evaluated."""
+    r = rule_v31(df)
+    ku = df.est_uninspected.values.astype(float) if "est_uninspected" in df else np.full(len(df), np.nan)
+    kk = df.est_known.values.astype(float) if "est_known" in df else np.full(len(df), np.nan)
+    E = ~np.isnan(ku) & (ku >= EST_MIN_SESSIONS) & (ku >= EST_MIN_SHARE * np.maximum(kk, 1))
+    way = (r["way"] == 1) | E
+    alert = way | (r["cont"] == 1)
+    state = np.where(alert, "violation", r["state"])
+    active = ~np.isnan(kk) & (kk > 0)                 # long-lived sessions carried traffic: not "no traffic"
+    state = np.where((state == "no_traffic") & active, "healthy", state)
+    reason = [(x + ";" if x else "") + "established_uninspected" if e else
+              ((x + ";" if x else "") + "established_only" if (st == "no_traffic" and a) else x)
+              for x, e, st, a in zip(r["reason"], E, r["state"], active)]
+    return dict(r, way=way.astype(int), alert=alert.astype(int), state=state, reason=reason, est=E.astype(int))
 
 
 def properties(df):

@@ -180,7 +180,7 @@ def merge_counters(out_dir):
 def stop_all(key):
     E = os.environ
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
-        ssh(key, host, "sudo pkill -f '[s]tate_sampler.sh'; sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'; sudo pkill -f 'journalctl -k -f'",
+        ssh(key, host, "sudo pkill -f '[a]cct_sampler.sh'; sudo pkill -f '[s]tate_sampler.sh'; sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'; sudo pkill -f 'journalctl -k -f'",
             check=False)
     ssh(key, E["APP_SSH"], "pkill -f '[t]raffic.py'", check=False)
     for host, _, _ in gt_hosts():
@@ -200,6 +200,9 @@ def hook_on(key, scenario, rid):
         ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/deny")
     elif scenario == "S7":   # pause new connections; persistent sessions keep running across the bypass
         ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/idle")
+    elif scenario in ("S8", "C8"):   # F17: hold = long-lived sessions only; let in-flight short operations finish first
+        ssh(key, E["APP_SSH"], f"touch ~/runs/{rid}/flags/hold")
+        time.sleep(45)
 
 
 def hook_mid(key, scenario, rid, frac):
@@ -219,6 +222,9 @@ def hook_off(key, scenario, rid):
         ssh(key, E["DB_SSH"], "sudo systemctl start ig-servers")
     elif scenario == "S7":
         ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/idle", check=False)
+    elif scenario in ("S8", "C8"):   # keep holding 30 s after the revert, then resume the normal workload
+        time.sleep(30)
+        ssh(key, E["APP_SSH"], f"rm -f ~/runs/{rid}/flags/hold", check=False)
     elif scenario == "N3":
         # tunnel re-establishment plus the LAN service restart can take well over a minute
         ssh(key, E["ONPREM_SSH"], "sudo systemctl start ipsec; sleep 25; sudo systemctl restart onprem-lan", check=False,
@@ -264,6 +270,16 @@ def one_run(a, scenario, seed):
         time.sleep(2)
         if ssh(key, host, "pgrep -fc '[c]onntrack -E'", check=False).stdout.strip() in ("", "0"):
             raise RuntimeError(f"firewall collector did not start on {host}")
+    if getattr(a, "acct", False):        # F17: per-connection packet accounting every 10 s on both appliances
+        here = os.path.dirname(os.path.abspath(__file__))
+        for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+            scp_to(key, host, os.path.join(here, "acct_sampler.sh"), "acct_sampler.sh")
+            ssh(key, host, "sed -i 's/\\r$//' ~/acct_sampler.sh; sudo sysctl -qw net.netfilter.nf_conntrack_acct=1", check=False)
+            ssh(key, host, f"mkdir -p ~/runs/{rid}; nohup sudo bash ~/acct_sampler.sh ~/runs/{rid}/acct.log "
+                           f"< /dev/null > /dev/null 2>&1 &")
+            if ssh(key, host, "sysctl -n net.netfilter.nf_conntrack_acct", check=False).stdout.strip() != "1":
+                raise RuntimeError(f"conntrack accounting could not be enabled on {host}")
+        print(f"[{time.strftime('%H:%M:%S')}] connection accounting sampler running on both appliances", flush=True)
     if getattr(a, "sampler", False):     # live session (F16/F21): per-second state sampler on both appliances
         here = os.path.dirname(os.path.abspath(__file__))
         for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
@@ -284,7 +300,13 @@ def one_run(a, scenario, seed):
     print(f"[{time.strftime('%H:%M:%S')}] starting traffic on app")
     # ';' not '&&': with 'a && b &' bash backgrounds the whole list, whose output still holds the SSH session open
     alt = json.dumps({"src": E.get("ALT_SRC_IP", ""), "dst": E.get("ALT_DST_IP", "")}) if partial else "{}"
-    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags; IG_DST='{dst}' IG_ALT='{alt}' IG_PARTIAL={partial} "
+    hold_env = "IG_PERSIST=6,4 IG_PERSIST_TIMEOUT=10 " if scenario in ("S8", "C8") else ""
+    if hold_env:     # S8/C8 need the hold-mode workload (backward compatible: defaults reproduce the v3 workload)
+        scp_to(key, E["APP_SSH"], os.path.join(ROOT, "workload", "traffic.py"), "traffic.py")
+        n = ssh(key, E["APP_SSH"], "grep -c IG_PERSIST ~/traffic.py", check=False).stdout.strip()
+        if not n.isdigit() or int(n) == 0:
+            raise RuntimeError("app VM does not have the hold-mode traffic.py")
+    ssh(key, E["APP_SSH"], f"mkdir -p ~/runs/{rid}/flags; {hold_env}IG_DST='{dst}' IG_ALT='{alt}' IG_PARTIAL={partial} "
                            f"nohup python3 ~/traffic.py --seed {seed} "
                            f"--out ~/runs/{rid}/client.jsonl --flags ~/runs/{rid}/flags --duration {a.duration} < /dev/null > /dev/null 2>&1 &")
     time.sleep(3)
@@ -341,6 +363,8 @@ def one_run(a, scenario, seed):
             pats = [("inv_*.log", f"inv_nva{n}.log"), ("arrival_*.txt", f"arrival_nva{n}.txt")]
             if getattr(a, "sampler", False):
                 pats.append(("state.jsonl", f"state_nva{n}.jsonl"))
+            if getattr(a, "acct", False):
+                pats.append(("acct.log", f"acct_nva{n}.log"))
             for pat, name in pats:
                 try:
                     scp_from(key, host, f"runs/{rid}/{pat}", os.path.join(out, name))
@@ -401,6 +425,7 @@ def main():
     ap.add_argument("--protocol", default="v2", choices=["v2", "v3"], help="v3: also copy IG-INV logs, collector "
                     "arrival times and capture statistics (requires nva_setup_v3.sh and the v3 collector)")
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
+    ap.add_argument("--acct", action="store_true", help="F17: per-connection packet accounting sampler (rule v3.2)")
     ap.add_argument("--sampler", action="store_true", help="live session: per-second appliance state sampler (F16/F21)")
     ap.add_argument("--gt", action="store_true", help="protocol v2: run ground-truth packet captures on all hosts")
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
