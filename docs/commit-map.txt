@@ -1,0 +1,13 @@
+# Commit IDs cited in MANIFEST.md / protocols -> IDs in this public repository
+# (history was rewritten only to replace public IPv4 addresses and drop bytecode; dates unchanged)
+
+0c98409  ->  487380b
+1e5c367  ->  d64d4d3
+2c562a2  ->  aa0fc23
+3e93ce9  ->  5deb120
+72c4ae3  ->  45e29cb
+89b1385  ->  5322258
+97f3ede  ->  f487fd6
+c4d8e07  ->  5954794
+cf011fa  ->  af8268f
+de715cd  ->  e8c3303
