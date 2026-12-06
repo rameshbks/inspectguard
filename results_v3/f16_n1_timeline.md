@@ -11,3 +11,19 @@
 
 Reading: each switch updates three route tables (app, db, VPN ingress) one at a time through the OCI API, ~12 s apart. While they disagree, a connection's SYN and its SYN-ACK traverse different appliances. Drops are counted from the kernel invalid-state log of each appliance (flags as logged).
 Not available in this data: conntrackd replication timing and per-appliance state-table snapshots (collected in the targeted live session).
+## Live session N1_s41 (2026-12-06) with per-second appliance state snapshots
+
+Failover (route updates at +0.0 s app, +11.3 s db, +22.9 s VPN ingress):
+- Before the switch the standby (nva2) held a full replica in its conntrackd **external cache** (~680 entries, tracking the
+  active's internal cache), and the commit 2 s before the switch loaded 493 app<->db entries into nva2's **kernel** table.
+- All ~395 invalid-state drops in the following 30 s were on the **old** appliance (nva1), from the first route update to
+  ~4 s after the last one; nva2 dropped nothing.
+- From +4 s, connections created on nva2 are replicated into nva1's external cache (0 -> 20 -> 55 -> ... entries), but the
+  external cache is injected into the kernel only by an explicit commit. SYN-ACKs of those connections still reached nva1
+  through not-yet-updated route tables and were dropped as invalid.
+Failback shows the same pattern with drops on both appliances (the db and ingress tables lag the app table).
+
+Mechanism: synchronization worked; the state of new connections existed on the receiving appliance only in conntrackd's
+external cache, not in the kernel table, while non-atomic route updates sent their return packets there. The breakage is
+therefore a property of active-backup conntrackd with external cache combined with sequential route-table updates, not of
+lost synchronization.
