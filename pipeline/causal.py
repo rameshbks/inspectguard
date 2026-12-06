@@ -113,26 +113,51 @@ def sessions_at(fwd, rev, keys, w0, w1, T):
 
 
 # ---------------------------------------------------------------- firewall logs
+AVAIL_BOUND = 1.0      # F03: availability of an event without a recorded arrival = kernel time + 1 s (observed max 0.85 s)
+_KTS = re.compile(r"\s*\[(\d+\.\d+)\]")
+
+
+def arrival_map(path):
+    """{kernel timestamp string: collector arrival time} from arrival_<nva>.txt next to fw_<nva>.log (v3 runs)."""
+    p = os.path.join(os.path.dirname(path), "arrival_" + os.path.basename(path)[3:].replace(".log", ".txt"))
+    out = {}
+    if os.path.exists(p):
+        for line in open(p):
+            f = line.split()
+            if len(f) >= 2:
+                try:
+                    out[f[1]] = float(f[0])
+                except ValueError:
+                    pass
+    return out
+
+
 def fw_sessions(path, name):
     """Firewall sessions with t_new and t_reply (first time the firewall had evidence of a reply), by conntrack id.
-    Orphan UPDATE/DESTROY events (session began before logging) start a session flagged pre_existing."""
+    Orphan UPDATE/DESTROY events (session began before logging) start a session flagged pre_existing.
+    avail_new / avail_reply: when the collector had the event (recorded arrival, else kernel time + AVAIL_BOUND);
+    the detector uses an event only if it was AVAILABLE by the decision time (F03)."""
     ses, done = {}, []
+    arr = arrival_map(path)
     with open(path, errors="replace") as fh:
         for line in fh:
             e = parse_line(line)
             if not e:
                 continue
+            mk = _KTS.match(line)
+            avail = arr.get(mk.group(1)) if mk else None
+            avail = max(e["t"], avail) if avail is not None else e["t"] + AVAIL_BOUND
             fid = (e["id"], e["key"]) if e["id"] else e["key"]
             s = ses.get(fid)
             if s is None or (e["ev"] == "NEW" and s["closed"]):       # conntrack id reuse after DESTROY
                 if s is not None:
                     done.append(s)
                 s = ses[fid] = dict(key=e["key"], fw=name, t_new=e["t"], t_reply=None, closed=False,
-                                    pre_existing=e["ev"] != "NEW")
+                                    pre_existing=e["ev"] != "NEW", avail_new=avail, avail_reply=None)
             replied = (e["ev"] == "UPDATE" and not e["unreplied"]) or e["assured"] or \
                       (e["ev"] == "DESTROY" and e["bytes_reply"] > 0)
             if replied and s["t_reply"] is None:
-                s["t_reply"] = e["t"]
+                s["t_reply"] = e["t"]; s["avail_reply"] = avail
             if e["ev"] == "DESTROY":
                 s["closed"] = True
     return done + list(ses.values())
@@ -152,7 +177,7 @@ class Matcher:
     def match(self, f, now):
         best, bd = None, MATCH_TOL
         for s in self.idx.get(f["key"], []):
-            if s["t_new"] > now:
+            if s.get("avail_new", s["t_new"]) > now:      # not yet received by the collector
                 break
             d = abs(s["t_new"] - f["start"])
             if d <= bd and id(s) not in self.used:
@@ -183,7 +208,8 @@ def deny_sessions(run_dir):
             if key in last and t - last[key] < 5:
                 continue
             last[key] = t
-            out.append(dict(key=key, fw="deny", t_new=t, t_reply=t, closed=True, pre_existing=False))
+            out.append(dict(key=key, fw="deny", t_new=t, t_reply=t, closed=True, pre_existing=False,
+                            avail_new=t + AVAIL_BOUND, avail_reply=t + AVAIL_BOUND))
     return out
 
 
@@ -389,11 +415,10 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             d_[p].sort()
     acct = acct_series(run_dir) if online else None
     fw_by_key = defaultdict(list)               # for the clock-offset diagnostic (v3.1)
-    for x in fw:
+    fw_avail = defaultdict(list)
+    for x in sorted(fw, key=lambda x: x["t_new"]):
         if not x["pre_existing"] and x["fw"] != "deny":
-            fw_by_key[x["key"]].append(x["t_new"])
-    for k_ in fw_by_key:
-        fw_by_key[k_].sort()
+            fw_by_key[x["key"]].append(x["t_new"]); fw_avail[x["key"]].append(x.get("avail_new", x["t_new"]))
     matcher = Matcher(fw)
     fwd_new = sorted(s["t_new"] for s in fw if not s["pre_existing"] and s["fw"] != "deny"
                      and zone(s["key"][0]) != "fw" and zone(s["key"][1]) != "fw")
@@ -431,7 +456,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 m = matcher.match(f, T)
                 if m:
                     matched += 1
-                    fw_no_reply = not (m["t_reply"] is not None and m["t_reply"] <= T)
+                    fw_no_reply = not (m["t_reply"] is not None and m.get("avail_reply", m["t_reply"]) <= T)
                     halfopen += fw_no_reply
                     # the reply reached the app (flow log) although the firewall never saw it: return path bypassed it
                     halfopen_byp += fw_no_reply and f["reply_ingested"] is not None and f["reply_ingested"] <= T
@@ -444,7 +469,8 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 ts = fw_by_key.get(f["key"])
                 if ts:
                     i = bisect_left(ts, f["start"])
-                    cand = [ts[j] - f["start"] for j in (i - 1, i) if 0 <= j < len(ts) and ts[j] <= T]
+                    av = fw_avail[f["key"]]
+                    cand = [ts[j] - f["start"] for j in (i - 1, i) if 0 <= j < len(ts) and av[j] <= T]
                     cand = [d_ for d_ in cand if abs(d_) <= 300]
                     if cand:
                         offs.append(min(cand, key=abs))
@@ -633,6 +659,9 @@ def rule_v31(df):
         Nx = df[f"N_{nv}"].values; Lx = df[f"L_{nv}"].astype(float).values
         bad = ~np.isnan(Nx) & (Nx >= APPLIANCE_MIN) & (Lx < 0.5 * Nx)
         cov_unknown |= flag(bad, f"{nv}_log_missing")
+    # flow evidence missing: the appliance counted >= APPLIANCE_MIN new connections of the pair but no flow session
+    # was reported for the window (flow-log outage or ingestion delay) -> coverage unknown, never "no new sessions"
+    cov_unknown |= flag((n == 0) & ~np.isnan(N) & (np.nan_to_num(N) >= APPLIANCE_MIN), "flow_evidence_missing")
     clk = df.clock_offset.values
     # trust the offset only if most sampled sessions have a nearby firewall event (true skew), not a few reused
     # 5-tuples among bypassed sessions
@@ -652,6 +681,8 @@ def rule_v31(df):
         reasons[i].append("no_new_sessions")
     for i in np.where(W)[0]:
         reasons[i].append("coverage_bound")
+    for i in np.where(~W & ~cov_unknown & (n > 0) & (n < 30))[0]:
+        reasons[i].append("low_power")          # healthy = no violation detected; < 30 sessions: weak test
     for i in np.where(K)[0]:
         reasons[i].append("pair_drops")
     return dict(way=W.astype(int), cont=K.astype(int), alert=alarm.astype(int), state=state, U=U, Ct=Ct, k=k,

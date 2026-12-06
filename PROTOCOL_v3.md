@@ -190,3 +190,13 @@ continuity health judged independently; per-appliance log heartbeat; clock-offse
 majority support -> coverage unknown); one-sided Clopper-Pearson in place of Wilson in Eq. 1 (Monte Carlo: bound
 under-covers in 0.3% instead of 3.9% of 864 cells). Continuity threshold candidate D_p > 20 set from DEVELOPMENT data
 only (max benign pair drops 8 in 6,321 v2 windows). On the 52 v3 runs v3.1 gives 124/132, 115/132, 3 FA.
+
+### 8.14 Draft-4 review changes (2026-12-06; detector changes evaluated by replay)
+- Availability (F03): firewall events are used only once received by the collector (recorded arrival time; kernel
+  time + 1 s where no arrival exists). Rule v3 on the 52 runs: byte-identical alerts and matches.
+- v3.1 (F04): flow evidence missing (n = 0 while the appliance counted >= 5 new connections of the pair) -> coverage
+  unknown; low_power reason for 0 < n < 30; counter reset -> missing. On the 52 runs: 35 windows (0.8%) are flow-log
+  delivery gaps that v3 treated as "no new sessions"; v3.1 results otherwise unchanged (124/132, 3 FA in 63.2 h).
+- F05: the counter counts 97.5% of distinct TCP incarnations (5-tuple + ISN; 702,674 vs 720,408); it is
+  time-bounded and retransmission-resistant, not unique.
+- F02: the 90 data-packet disruptions are the long-lived sessions present at S2/S3/N1 path changes.

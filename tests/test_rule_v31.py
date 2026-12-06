@@ -23,8 +23,15 @@ CASES = [
     ("bypass 30%", dict(matched=70, logged_pair=70, counter_pair=70.0, L_nva1=70, N_nva1=70.0), "violation", "coverage_bound", 1, 0),
     ("pair drops", dict(invalid_drops_pair=150), "violation", "pair_drops", 0, 1),
     ("no traffic", dict(n_new=0, matched=0, counter_pair=0.0, logged_pair=0, N_nva1=0.0, L_nva1=0), "no_traffic", "", 0, 0),
-    ("no new sessions but counter activity", dict(n_new=0, matched=0, counter_pair=3.0, logged_pair=3, N_nva1=3.0, L_nva1=3),
+    ("no new sessions, little counter activity", dict(n_new=0, matched=0, counter_pair=3.0, logged_pair=3, N_nva1=3.0, L_nva1=3),
      "healthy", "no_new_sessions", 0, 0),
+    ("flow evidence missing", dict(n_new=0, matched=0, counter_pair=40.0, logged_pair=40, N_nva1=40.0, L_nva1=40),
+     "degraded", "flow_evidence_missing", 0, 0),
+    ("complete bypass, zero firewall counts", dict(matched=0, counter_pair=0.0, logged_pair=0, N_nva1=0.0, L_nva1=0),
+     "violation", "coverage_bound", 1, 0),
+    ("small sample, no alarm", dict(n_new=12, matched=12, counter_pair=12.0, logged_pair=12, N_nva1=12.0, L_nva1=12),
+     "healthy", "low_power", 0, 0),
+    ("counter reset (negative delta -> missing)", dict(counter_pair=np.nan, N_nva1=np.nan, matched=100), "degraded", "counter_missing", 0, 0),
     ("counter missing", dict(counter_pair=np.nan, N_nva1=np.nan), "degraded", "counter_missing", 0, 0),
     ("completeness 0.4", dict(matched=40, logged_pair=40, L_nva1=40), "degraded", "low_completeness", 0, 0),
     ("zero completeness", dict(matched=0, logged_pair=0, L_nva1=0), "degraded", "low_completeness", 0, 0),
@@ -53,3 +60,10 @@ def test_missing_evidence_is_never_healthy():
     for kw in (dict(counter_pair=np.nan, N_nva1=np.nan), dict(drops_missing=True), dict(clock_offset=60.0),
                dict(N_nva1=50.0, L_nva1=0, logged_pair=0, matched=0)):
         assert verdict(**kw)[0] != "healthy"
+
+
+def test_counter_reset_is_missing_not_negative():
+    t = np.array([0.0, 1.0, 2.0, 3.0, 61.0, 62.0])
+    v = np.array([100, 101, 102, 5, 9, 10])          # appliance restart between t=2 and t=3
+    assert causal.delta_span(t, v, 0.0, 60.5, 200.0)[0] is None
+    assert causal.delta_span(t, v, 3.0, 61.5, 200.0)[0] == 4
