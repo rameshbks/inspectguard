@@ -21,8 +21,12 @@ NVAS = ("NVA1_SSH", "NVA2_SSH")
 DEL_SET_RULES = ("for h in $(sudo nft -a list chain inet fw forward | grep -E 'seen_app_(db|onprem)' | "
                  "grep -o 'handle [0-9]*' | awk '{print $2}'); do sudo nft delete rule inet fw forward handle $h; done; "
                  "sudo nft list chain inet fw forward | grep -c seen_app || true")
-RESTORE = ("grep -q seen_app_db /etc/nftables.conf && sudo nft delete table inet fw && sudo nft -f /etc/nftables.conf "
-           "&& sudo nft list counters | grep -c cn_app_db")
+# Restore = one atomic nft transaction ("delete table" + the saved 'table inet fw' block from /etc/nftables.conf):
+# if the check or the load fails, nothing changes. Prints the number of seen_app rules afterwards (expect 2).
+RESTORE = ("awk '/^table inet fw \\{/{p=1} p{print} p&&/^\\}/{exit}' /etc/nftables.conf > /tmp/ig_fw.nft; "
+           "grep -q seen_app_db /tmp/ig_fw.nft && (echo 'delete table inet fw'; cat /tmp/ig_fw.nft) > /tmp/ig_restore.nft "
+           "&& sudo nft -c -f /tmp/ig_restore.nft && sudo nft -f /tmp/ig_restore.nft; "
+           "sudo nft list chain inet fw forward | grep -c seen_app")
 
 
 def log(msg):
@@ -45,6 +49,7 @@ def main():
     for v in NVAS:
         for f in ("state_sampler.sh", "nva_collect.sh"):
             R.scp_to(key, E[v], os.path.join(R.HERE, f), f)
+        R.ssh(key, E[v], "sed -i 's/\\r$//' ~/state_sampler.sh ~/nva_collect.sh", check=False)   # CRLF safety
         if "cn_app_db" not in R.ssh(key, E[v], "sudo nft list counters", check=False).stdout:
             raise RuntimeError(f"{E[v]} lacks the v3 counters; run nva_setup_v3.sh there first")
         R.ssh(key, E[v], f"mkdir -p ~/runs/{rid}; nohup sudo bash ~/state_sampler.sh ~/runs/{rid}/state.jsonl "
@@ -80,7 +85,7 @@ def main():
     finally:
         for v in NVAS:
             r = R.ssh(key, E[v], RESTORE, check=False)
-            ok = r.stdout.strip().endswith("1") or r.stdout.strip().endswith("2")
+            ok = r.stdout.strip().endswith("2")
             log(f"{E[v]}: firewall table restored: {'OK' if ok else 'CHECK! ' + (r.stdout + r.stderr)[-200:]}")
         R.stop_all(key)
         for n, v in (("1", "NVA1_SSH"), ("2", "NVA2_SSH")):

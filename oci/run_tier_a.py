@@ -268,6 +268,7 @@ def one_run(a, scenario, seed):
         here = os.path.dirname(os.path.abspath(__file__))
         for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
             scp_to(key, host, os.path.join(here, "state_sampler.sh"), "state_sampler.sh")
+            ssh(key, host, "sed -i 's/\\r$//' ~/state_sampler.sh", check=False)        # CRLF safety
             ssh(key, host, f"mkdir -p ~/runs/{rid}; nohup sudo bash ~/state_sampler.sh ~/runs/{rid}/state.jsonl "
                            f"< /dev/null > /dev/null 2>&1 &")
         print(f"[{time.strftime('%H:%M:%S')}] state sampler running on both appliances", flush=True)
