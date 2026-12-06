@@ -44,4 +44,24 @@ Isolation check (Sec. 3) per S8 run. Session survival: persist_open / persist_br
 - If isolation fails (sessions break or new sessions cross), the run is reported as not isolating, as S7 was.
 
 ## 7. Deviations
-(none yet)
+- **D1 (declared 2026-12-06 14:50, after all eight runs were analysed with the frozen code):** episode extent.
+  The frozen ground truth dates each W-EST connection at its first unseen data segment, so the hold of 6+4
+  long-lived sessions became ~2-s episodes and every later hold window was labelled benign: under the frozen
+  scoring every rule detects 0/10 and v3.2's 33 E alarms inside the holds count as false alarms
+  (results_v3/s8.md). D1 lets a connection's violation last from its first to its last unseen segment (same
+  per-segment test) and adds continuity episodes from kernel invalid-state drops (clusters split at 60-s gaps);
+  windows relabelled with the frozen guard band, frozen matching (pipeline/s8_extent.py, results_v3/s8_extent.md).
+  Detector code and constants are unchanged; both scorings are reported.
+
+## 8. Results (summary)
+- Isolation: 5/5 S8 runs (no W-NEW/W-REPLY in the hold, no persist_break in the hold); C8 hold windows had
+  established sessions tracked in every window.
+- v3 and v3.1: no coverage alert in any hold (0/10 property-correct), as expected.
+- v3.2 (E): 180/210 established-session observations in full-hold windows marked uninspected; 0/120 in C8 holds.
+  Under D1: 10/10 hold episodes detected, property-correct, latency median 213 s, max 242 s; 0 false alarms in
+  5.4 benign pair-hours (C8 and S8 outside episodes).
+- Revert: all 10 long-lived sessions broke 11-13 s after every revert (stale TCP window state; ~200 IG-INV drops
+  per run on nva1). Detected 2/10 revert continuity episodes (all rules): 41-108 drops per pair over two windows,
+  below D>100, and H/S do not apply without handshakes. Small in-flight drop bursts at the change (6 episodes) and
+  periodic retransmission drops of the dead sessions after the revert (29) were not detected and caused no break.
+
