@@ -183,3 +183,10 @@ two sessions already reported separately (e.g. 74 -> 70 new sessions in one S2 w
 groups only the records ingested by the decision time. Re-scoring all 52 v3 runs gives byte-identical ledger
 tables (124/132, 3 FA, window P 0.992 / R 0.909): the leak never changed a verdict. Replay studies (drop_fn/pre_fn)
 still use the offline session view; their results are relative comparisons and are labelled as replay.
+
+### 8.13 Post-campaign rule v3.1 (2026-12-05; evaluated by replay only, never presented as the frozen rule)
+Prompted by co-author review (F01, F06, F10, F11, F14, F15). Explicit verdict + reason per pair-window; coverage and
+continuity health judged independently; per-appliance log heartbeat; clock-offset check (|offset| > 15 s with
+majority support -> coverage unknown); one-sided Clopper-Pearson in place of Wilson in Eq. 1 (Monte Carlo: bound
+under-covers in 0.3% instead of 3.9% of 864 cells). Continuity threshold candidate D_p > 20 set from DEVELOPMENT data
+only (max benign pair drops 8 in 6,321 v2 windows). On the 52 v3 runs v3.1 gives 124/132, 115/132, 3 FA.
