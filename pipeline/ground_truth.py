@@ -310,7 +310,7 @@ def main(run_dir):
                capture_drops=capture_stats(run_dir), clock=clock_maps(run_dir)[1], ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
     json.dump(res, open(os.path.join(run_dir, "gt_episodes.json"), "w"), indent=1)
     import csv                                  # F03: per-connection evidence ledger (supplementary)
-    cols = ["key", "pair", "t", "t_way", "waypoint", "w_new", "w_reply", "w_est", "continuity", "cause", "fw", "ttl_dst"]
+    cols = ["key", "pair", "t", "t_way", "t_psh", "waypoint", "w_new", "w_reply", "w_est", "continuity", "cause", "fw", "ttl_dst"]
     with open(os.path.join(run_dir, "gt_connections.csv"), "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); wr.writeheader(); wr.writerows(conns)
     return res
