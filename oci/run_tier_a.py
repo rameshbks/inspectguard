@@ -180,7 +180,7 @@ def merge_counters(out_dir):
 def stop_all(key):
     E = os.environ
     for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
-        ssh(key, host, "sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'; sudo pkill -f 'journalctl -k -f'",
+        ssh(key, host, "sudo pkill -f '[s]tate_sampler.sh'; sudo pkill -f '[n]va_collect.sh'; sudo pkill -f '[c]onntrack -E'; sudo pkill -f 'journalctl -k -f'",
             check=False)
     ssh(key, E["APP_SSH"], "pkill -f '[t]raffic.py'", check=False)
     for host, _, _ in gt_hosts():
@@ -264,6 +264,13 @@ def one_run(a, scenario, seed):
         time.sleep(2)
         if ssh(key, host, "pgrep -fc '[c]onntrack -E'", check=False).stdout.strip() in ("", "0"):
             raise RuntimeError(f"firewall collector did not start on {host}")
+    if getattr(a, "sampler", False):     # live session (F16/F21): per-second state sampler on both appliances
+        here = os.path.dirname(os.path.abspath(__file__))
+        for host in (E["NVA1_SSH"], E["NVA2_SSH"]):
+            scp_to(key, host, os.path.join(here, "state_sampler.sh"), "state_sampler.sh")
+            ssh(key, host, f"mkdir -p ~/runs/{rid}; nohup sudo bash ~/state_sampler.sh ~/runs/{rid}/state.jsonl "
+                           f"< /dev/null > /dev/null 2>&1 &")
+        print(f"[{time.strftime('%H:%M:%S')}] state sampler running on both appliances", flush=True)
     if a.gt:
         for host, role, name in gt_hosts():
             ssh(key, host, f"nohup sudo bash ~/gt_capture.sh {rid} {role} < /dev/null > /dev/null 2>&1 &")
@@ -330,7 +337,10 @@ def one_run(a, scenario, seed):
         scp_from(key, host, f"runs/{rid}/counters_*.jsonl", os.path.join(out, f"c{n}.jsonl"))
         scp_from(key, host, f"runs/{rid}/deny_*.log", os.path.join(out, f"deny_nva{n}.log"))
         if a.protocol == "v3":   # ground-truth evidence and collector arrival times (never detector inputs)
-            for pat, name in (("inv_*.log", f"inv_nva{n}.log"), ("arrival_*.txt", f"arrival_nva{n}.txt")):
+            pats = [("inv_*.log", f"inv_nva{n}.log"), ("arrival_*.txt", f"arrival_nva{n}.txt")]
+            if getattr(a, "sampler", False):
+                pats.append(("state.jsonl", f"state_nva{n}.jsonl"))
+            for pat, name in pats:
                 try:
                     scp_from(key, host, f"runs/{rid}/{pat}", os.path.join(out, name))
                 except Exception as e:
@@ -390,6 +400,7 @@ def main():
     ap.add_argument("--protocol", default="v2", choices=["v2", "v3"], help="v3: also copy IG-INV logs, collector "
                     "arrival times and capture statistics (requires nva_setup_v3.sh and the v3 collector)")
     ap.add_argument("--db2", default="10.0.3.10", help="second destination; set to 192.168.50.10 once the VPN is up")
+    ap.add_argument("--sampler", action="store_true", help="live session: per-second appliance state sampler (F16/F21)")
     ap.add_argument("--gt", action="store_true", help="protocol v2: run ground-truth packet captures on all hosts")
     ap.add_argument("--fetch", help="only download flow logs and audit events for an existing run folder (after an interruption)")
     a = ap.parse_args()
