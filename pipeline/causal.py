@@ -114,6 +114,10 @@ def sessions_at(fwd, rev, keys, w0, w1, T):
 
 # ---------------------------------------------------------------- firewall logs
 AVAIL_BOUND = 1.0      # F03: availability of an event without a recorded arrival = kernel time + 1 s (observed max 0.85 s)
+# F04 sensitivity (review of Draft 4b): extra delay added to EVERY firewall event's availability and to every counter /
+# accounting sample (usable only DELAY s after it was taken). Defaults 0 = the reported configuration.
+FW_EXTRA = float(os.environ.get("IG_FW_EXTRA_DELAY", "0"))
+CTR_DELAY = float(os.environ.get("IG_CTR_DELAY", "0"))
 _KTS = re.compile(r"\s*\[(\d+\.\d+)\]")
 
 
@@ -146,7 +150,7 @@ def fw_sessions(path, name):
                 continue
             mk = _KTS.match(line)
             avail = arr.get(mk.group(1)) if mk else None
-            avail = max(e["t"], avail) if avail is not None else e["t"] + AVAIL_BOUND
+            avail = (max(e["t"], avail) if avail is not None else e["t"] + AVAIL_BOUND) + FW_EXTRA
             fid = (e["id"], e["key"]) if e["id"] else e["key"]
             s = ses.get(fid)
             if s is None or (e["ev"] == "NEW" and s["closed"]):       # conntrack id reuse after DESTROY
@@ -209,7 +213,7 @@ def deny_sessions(run_dir):
                 continue
             last[key] = t
             out.append(dict(key=key, fw="deny", t_new=t, t_reply=t, closed=True, pre_existing=False,
-                            avail_new=t + AVAIL_BOUND, avail_reply=t + AVAIL_BOUND))
+                            avail_new=t + AVAIL_BOUND + FW_EXTRA, avail_reply=t + AVAIL_BOUND + FW_EXTRA))
     return out
 
 
@@ -477,13 +481,13 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             clk_off = float(np.median(offs)) if len(offs) >= 5 else np.nan
             if acct is not None:                  # F17 established-session evidence (rule v3.2)
                 recs = [r for k_ in pair_keys[pair] for r in fidx.get(k_, ()) if r["start"] < w1 and r["end"] > w0]
-                est_known, est_unins = est_counts(acct, recs, w0, w1, T)
+                est_known, est_unins = est_counts(acct, recs, w0, w1, T - CTR_DELAY)
             else:
                 est_known = est_unins = np.nan
-            drops = delta(ct, cv["invalid_drop"], w0, w1, T)
+            drops = delta(ct, cv["invalid_drop"], w0, w1, T - CTR_DELAY)
             pc = "inv_" + pair.replace(">", "_")
-            drops_pair = delta(ct, cv[pc], w0, w1, T) if pc in cv else drops   # v2: per-pair counter exists
-            ctr = delta(ct, cv["conn_new" if use_unique else "allowed_new"], w0, w1, T)
+            drops_pair = delta(ct, cv[pc], w0, w1, T - CTR_DELAY) if pc in cv else drops   # v2: per-pair counter exists
+            ctr = delta(ct, cv["conn_new" if use_unique else "allowed_new"], w0, w1, T - CTR_DELAY)
             logged = bisect_left(fwd_new, w1) - bisect_left(fwd_new, w0)
             kappa = min(1.0, logged / ctr) if ctr else None
             share = on2 / matched if matched else last_share
@@ -497,7 +501,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             cname = "cn_" + pair.replace(">", "_")
             if cname in cv:
                 # completeness numerator over exactly the interval the counter increase covers (sample-aligned)
-                N_p, sa, sb = delta_span(ct, cv[cname], w0, w1, T)
+                N_p, sa, sb = delta_span(ct, cv[cname], w0, w1, T - CTR_DELAY)
                 L_p = bisect_right(lp, sb) - bisect_right(lp, sa)
             elif emulate_unique:
                 ep = emu.get(pair, [])
@@ -509,7 +513,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             for nv in ("nva1", "nva2"):
                 cn_ = f"{cname}@{nv}"
                 if cn_ in cv:
-                    Nx, sa_, sb_ = delta_span(ct, cv[cn_], w0, w1, T)
+                    Nx, sa_, sb_ = delta_span(ct, cv[cn_], w0, w1, T - CTR_DELAY)
                     lx = logged_by_pair_nva.get((pair, nv), [])
                     per[nv] = (Nx, bisect_right(lx, sb_) - bisect_right(lx, sa_))
                 else:

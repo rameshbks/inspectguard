@@ -1,0 +1,7 @@
+# Versions used for every result in the paper (Python 3.13.18). The v3 pipeline needs only these.
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+matplotlib==3.11.2
+tabulate==0.10.0
+pytest==9.1.1

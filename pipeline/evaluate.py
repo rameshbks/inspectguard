@@ -17,9 +17,12 @@ import warnings
 import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
-from sklearn.ensemble import IsolationForest
-from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
-from xgboost import XGBClassifier
+try:        # only the legacy ML baselines of the earlier drafts need these; the v3 pipeline uses guard_band() only
+    from sklearn.ensemble import IsolationForest
+    from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score
+    from xgboost import XGBClassifier
+except ImportError:
+    IsolationForest = average_precision_score = f1_score = precision_score = recall_score = XGBClassifier = None
 
 from pipeline.features import FEATURES, build, load_meta
 
