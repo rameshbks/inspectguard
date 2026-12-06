@@ -226,13 +226,17 @@ def analyse(run_dir):
                         drops.append((n, lost[0] if lost else pin[0][0]))
             ttl_dst = [x[2] for x in got(dst_ep, "syn")]
             cont = bool(cont_sa or cont_psh)
+            # F04: how the missing state shows in packets. synack_without_syn: the dropping appliance never received
+            # this connection's SYN, so it cannot have created the entry itself; data_at_non_owner: an established
+            # connection's data reached an appliance other than the one that saw its handshake
+            cont_kind = "synack_without_syn" if cont_sa else ("data_at_non_owner" if cont_psh else "")
             if not cont or inv is None:
                 cause = "n/a" if inv is None else ""
             else:
                 cause = "confirmed" if any(_near(sorted(inv[n].get(key, [])), t, INV_TOL) for n, t in drops) \
                     else "unconfirmed"
             conns.append(dict(key="|".join(map(str, key)), pair=pair_of(key[0], key[2]), t=g[0], t_way=t_way, cause=cause,
-                              waypoint=bool(way), continuity=cont, w_new=w_new, w_reply=w_reply, w_est=w_est,
+                              waypoint=bool(way), continuity=cont, w_new=w_new, w_reply=w_reply, w_est=w_est, cont_kind=cont_kind,
                               fw=first_fw or "", ttl_dst=ttl_dst[0] if ttl_dst else None,
                               t_psh=min([x[0] for n in ("nva1", "nva2") for x in got(n, "psh", "In")], default=None)))
     return conns
@@ -310,7 +314,7 @@ def main(run_dir):
                capture_drops=capture_stats(run_dir), clock=clock_maps(run_dir)[1], ttl_agreement=ttl_check(conns), protocol="v3" if v3 else "v2")
     json.dump(res, open(os.path.join(run_dir, "gt_episodes.json"), "w"), indent=1)
     import csv                                  # F03: per-connection evidence ledger (supplementary)
-    cols = ["key", "pair", "t", "t_way", "t_psh", "waypoint", "w_new", "w_reply", "w_est", "continuity", "cause", "fw", "ttl_dst"]
+    cols = ["key", "pair", "t", "t_way", "t_psh", "waypoint", "w_new", "w_reply", "w_est", "continuity", "cont_kind", "cause", "fw", "ttl_dst"]
     with open(os.path.join(run_dir, "gt_connections.csv"), "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); wr.writeheader(); wr.writerows(conns)
     return res
