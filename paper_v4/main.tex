@@ -69,7 +69,28 @@ B0, C8 & Normal operation 12~h; S8's hold period without bypass & benign & --\\
 \end{table}
 
 \section{Related Work}\label{sec:related}
-Batfish~\cite{fogel2015batfish,brown2023batfish}, Minesweeper~\cite{beckett2017minesweeper}, Lightyear~\cite{tang2023lightyear} and Tiros~\cite{backes2019tiros} derive the forwarding a configuration produces and check properties such as waypointing, the last for AWS networks. VMN~\cite{panda2017vmn} and NetSMC~\cite{yuan2020netsmc} verify stateful middlebox models. These tools find route-caused classes; they do not observe whether connections survived an asymmetric path or a failover. NetSight~\cite{handigol2014netsight} and Everflow~\cite{zhu2015everflow} trace packets with switch support; proof of transit stamps packets at each service function~\cite{brockners2018pot,hara2025opot}, and AuditBox audits service chains with trusted hardware~\cite{liu2021auditbox}. All need data-plane control that a tenant of a managed cloud lacks. Providers document that stateful appliances need symmetric flows~\cite{azure2025nvaha,aws2025appliancemode}; such designs prevent violations but do not detect drift. InspectGuard uses only tenant-visible inputs, observes traffic, covers both properties and changes no data plane.
+\textbf{Configuration verification.} Batfish~\cite{fogel2015batfish,brown2023batfish}, Minesweeper~\cite{beckett2017minesweeper} and Lightyear~\cite{tang2023lightyear} derive the forwarding a configuration produces and check properties such as waypointing. Tiros~\cite{backes2019tiros} and the blocked-path analysis behind AWS Reachability Analyzer~\cite{bayless2021blocked} do so for cloud virtual networks, without sending packets. VMN~\cite{panda2017vmn} and NetSMC~\cite{yuan2020netsmc} verify models of stateful middleboxes. These tools find the route-caused classes; they do not observe whether connections survived an asymmetric path or a failover, and they depend on an accurate model.
+
+\textbf{Runtime path evidence.} NetSight~\cite{handigol2014netsight} and Everflow~\cite{zhu2015everflow} trace packets with switch support; proof of transit stamps packets at each service function~\cite{brockners2018pot,hara2025opot}, and AuditBox audits service chains with trusted hardware~\cite{liu2021auditbox}. All need data-plane control that a tenant of a managed cloud lacks.
+
+\textbf{Practice.} Providers document that stateful appliances need symmetric flows~\cite{azure2025nvaha,aws2025appliancemode}, and conntrackd replicates state between Linux firewalls~\cite{conntrackd}. These prevent violations but do not detect drift. Practitioners compare flow logs with firewall logs by hand when bypass is suspected~\cite{subramani2026hackernoon}. Table~\ref{tab:cmp} summarizes the differences.
+
+\begin{table}[t]
+\caption{Comparison. Tenant: tenant-visible inputs only. Run: observes traffic. W/C: coverage / invalid-state disruption. No-DP: no data-plane changes.}\label{tab:cmp}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Approach & Tenant & Run & W & C & No-DP\\
+\midrule
+Config.\ verification~\cite{fogel2015batfish,tang2023lightyear,backes2019tiros,bayless2021blocked} & \checkmark & -- & \checkmark & -- & \checkmark\\
+Stateful verification~\cite{panda2017vmn,yuan2020netsmc} & \checkmark & -- & \checkmark & model & \checkmark\\
+Packet tracing~\cite{handigol2014netsight,zhu2015everflow} & -- & \checkmark & \checkmark & partly & --\\
+Proof of transit~\cite{brockners2018pot,hara2025opot} & -- & \checkmark & \checkmark & -- & --\\
+\textbf{InspectGuard} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{InspectGuard Design}\label{sec:design}
 \textbf{Inputs.} (i) \emph{Flow logs}: per-VNIC records with 5-tuple, start, end, packets, action and ingestion time~\cite{oci2025flowlogs}. (ii) \emph{Firewall telemetry}: conntrack NEW/DESTROY events, denied-connection log lines and nftables counters sampled each second. For each must-inspect pair $p$, a counter $N_p$ counts each new connection once: an nftables dynamic set holds the 5-tuple for 3~min, so retransmitted SYNs and denied retries count once. A second counter $D_p$ counts the pair's invalid-state drops. (iii) \emph{Intent}: zones and must-inspect pairs, evaluated by an Open Policy Agent rule~\cite{opa2025rego}.
@@ -82,7 +103,27 @@ U=\frac{U_W(C,n)}{\kappa_p}+z\,\tilde C\sqrt{\frac{1-\kappa_p}{\kappa_p N_p}},
 \end{equation}
 and $W\!:\,n>0\land U<0.95$. Sec.~\ref{sec:results} shows that $U$ is a reliable decision statistic but not a calibrated 99\% confidence bound.
 
-\textbf{Disruption test and verdicts.} $K\!:\,D_p>100\lor(\kappa_p\ge0.5\land D_p>20\land(H>0.2\lor S>0.3))$, where $H$ is the share of matched sessions whose reply appeared in the flow log but at no appliance, and $S$ the change in the second appliance's share. Each window is \emph{no traffic}, \emph{healthy}, \emph{violation} or \emph{degraded} (counter or drop counter missing, or $\kappa_p<0.5$); a degraded alert counts neither as detection nor as false alarm. This is the frozen rule \textbf{v3}.
+\textbf{Disruption test and verdicts.} $K\!:\,D_p>100\lor(\kappa_p\ge0.5\land D_p>20\land(H>0.2\lor S>0.3))$, where $H$ is the share of matched sessions whose reply appeared in the flow log but at no appliance, and $S$ the change in the second appliance's share. Each window is \emph{no traffic}, \emph{healthy}, \emph{violation} or \emph{degraded} (counter or drop counter missing, or $\kappa_p<0.5$); a degraded alert counts neither as detection nor as false alarm. This is the frozen rule \textbf{v3}; Algorithm~\ref{alg:rule} gives the complete verdict, with the v3.1 additions marked.
+
+\begin{algorithm}[t]
+\caption{Verdict for pair $p$, window $w$, at $t_w=\mathrm{end}(w)+90$~s}\label{alg:rule}
+\footnotesize
+\begin{algorithmic}[1]
+\Require records ingested by $t_w$; events and samples before $t_w$
+\State $n,m,C,N_p,L_p,\kappa_p,D_p,H,S$ for $p$ in $w$; $U$ by Eq.~(1)
+\State $\mathit{cov}\gets$ \textsc{unknown} if $N_p$ missing $\lor\ \kappa_p<0.5$
+\State \quad [v3.1] $\lor$ an appliance with $N\ge5$ logged $<N/2$ $\lor$ $|\text{clock offset}|>15$~s
+\State $\mathit{cont}\gets$ \textsc{unknown} if $D_p$ missing
+\State $W\gets n>0\land U<0.95$ \Comment{[v3.1]: Clopper--Pearson in $U$}
+\State $K\gets D_p>100\lor(\kappa_p\ge0.5\land D_p>20\land(H>0.2\lor S>0.3))$
+\If{v3 and any \textsc{unknown}} \Return \emph{degraded} (alert shown, not counted)\EndIf
+\State [v3.1] $W\gets W\land \mathit{cov}$ known; $K\gets K\land \mathit{cont}$ known
+\If{$W\lor K$} \Return \emph{violation} with $\{W,K\}$ and reasons \EndIf
+\If{any \textsc{unknown}} \Return \emph{degraded} with reasons \EndIf
+\If{$n=0\land N_p=0\land D_p=0$} \Return \emph{no traffic} \EndIf
+\State \Return \emph{healthy}
+\end{algorithmic}
+\end{algorithm}
 
 \textbf{Post-campaign versions (replay-evaluated).} \textbf{v3.1} judges the two properties' evidence separately, so reliable drop counts still alert when coverage evidence is lost. It adds a per-appliance log heartbeat (an appliance that counted $\ge5$ connections but logged fewer than half), a clock check (median firewall-to-flow-log offset $>15$~s with majority support), a one-sided Clopper--Pearson limit in place of Wilson, and a reason for every verdict. \textbf{v3.2} adds an established-session test $E$ (Sec.~\ref{sec:results}, S8). Neither was tuned on the evaluation runs.
 
@@ -140,6 +181,7 @@ S7 & W / C & 15/15 / 9/9 & 17/24 & 124 & 154\\
 N1 & C & 12/13 (.64) & 12/13 & 111 & 145\\
 \midrule
 \textbf{All} & W 47 / C 85 & \textbf{124/132 (.88)} & \textbf{115/132} & \textbf{125} & \textbf{247}\\
+\multicolumn{6}{@{}p{0.97\columnwidth}@{}}{Reported within 150 / 180~s: 86\% / 92\% of all 132 episodes; S1--S5: 93\% / 100\%}\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -148,7 +190,7 @@ N1 & C & 12/13 (.64) & 12/13 & 111 & 145\\
 
 \textbf{RQ2: False alarms.} There were 3 false alarms in 63.8 benign pair-hours (0.047/h; 95\% upper bound 0.14/h), and none in the 12-h B0 run, the outages (N2, N3) or the deny/spike/idle run (N4). All three are coverage alerts in one S7 run, in windows where bypassed packets kept flowing below the three-connection episode threshold. Across 24 alternative episode definitions (minimum 1--5 connections, merge gap 30--120~s, guard band on/off), recall stays within 0.925--0.960 and false alarms within 1--5 with the guard band and 13--21 without it, where alerts in the window after an episode count against the detector.
 
-\textbf{A synchronized failover is not lossless.} N1 (expected benign) broke 264--468 connections per run, which InspectGuard flagged in 12 of 13 episodes. Fig.~\ref{fig:fo} shows kernel-state snapshots from an additional failover with the same procedure. The standby's external cache mirrored the active's connections, and the commit 2~s before the switch loaded them into its kernel table. OCI then updated the three route tables 11--12~s apart. For 30~s every drop occurred on the \emph{old} appliance: new connections now passed the new appliance, but their SYN-ACKs still returned through the old one. Their state reached the old appliance within seconds, but only into conntrackd's external cache, which enters the kernel table only on commit. Drops ended within 7.5~s of the last route update in all N1 runs.
+\textbf{A synchronized failover is not lossless.} N1 (expected benign) broke 264--468 connections per run, which InspectGuard flagged in 12 of 13 episodes. Fig.~\ref{fig:fo} shows kernel-state snapshots from an additional failover with the same procedure. The standby's external cache mirrored the active's connections, and the commit 2~s before the switch loaded them into its kernel table. OCI then updated the three route tables 11--12~s apart. For 30~s every drop occurred on the \emph{old} appliance: new connections now passed the new appliance, but their SYN-ACKs still returned through the old one. Their state reached the old appliance within seconds, but only into conntrackd's external cache, which enters the kernel table only on commit~\cite{conntrackd}. Drops ended within 7.5~s of the last route update in all N1 runs.
 
 \begin{figure}[t]
 \centering
@@ -156,7 +198,25 @@ N1 & C & 12/13 (.64) & 12/13 & 111 & 145\\
 \caption{Synchronized failover. Top: invalid-state drops per appliance. Bottom: database-pair entries in each kernel table and in the old appliance's conntrackd external cache. Dotted: route-table updates (app, db, VPN ingress).}\label{fig:fo}
 \end{figure}
 
-\textbf{RQ3: Statistical validity.} In a Monte Carlo study of 864{,}000 windows (session counts 10--1000, bypass 0--50\%, completeness 50--100\%, random, burst and selective log loss), $U$ fell below the true coverage in 3.9\% of parameter cells, mostly at small $n$ near full coverage where Wilson limits under-cover. It is therefore not a calibrated 99\% bound. As a decision rule it raised an alert with probability $\le$0.1\% when coverage was $\ge$99\% and $\le$2.1\% at exactly 95\%. With a Clopper--Pearson limit (v3.1) under-coverage fell to 0.3\% of cells, and on the 52 runs only 6 window verdicts changed. Without the completeness term, the alert probability reached 100\% under log loss. Power depends on volume: at full completeness a 10\% bypass is flagged per window with probability 0.17, 0.71 and 0.91 at 30, 180 and 300 sessions; at 90\% completeness and 180 sessions only bypass of 25\% or more is detected. On the real runs, partial bypass of 5\% was never detected and of 25--50\% always. The estimated bypassed share was within 0.008 of the packet-measured share (mean error 0.0015). One loss pattern cannot be corrected: if log lines are lost only for counter events outside the matched population (for example denies), $\tilde C$ is inflated by up to that population's share and a 20\% bypass can be hidden. In our runs that population had a median share of 0 and a 90th percentile of 3.3\%.
+\textbf{RQ3: Statistical validity.} In a Monte Carlo study of 864{,}000 windows (Table~\ref{tab:mc}) (session counts 10--1000, bypass 0--50\%, completeness 50--100\%, random, burst and selective log loss), $U$ fell below the true coverage in 3.9\% of parameter cells, mostly at small $n$ near full coverage where Wilson limits under-cover. It is therefore not a calibrated 99\% bound. As a decision rule it raised an alert with probability $\le$0.1\% when coverage was $\ge$99\% and $\le$2.1\% at exactly 95\%. With a Clopper--Pearson limit (v3.1) under-coverage fell to 0.3\% of cells, and on the 52 runs only 6 window verdicts changed. Without the completeness term, the alert probability reached 100\% under log loss. Power depends on volume: at full completeness a 10\% bypass is flagged per window with probability 0.17, 0.71 and 0.91 at 30, 180 and 300 sessions; at 90\% completeness and 180 sessions only bypass of 25\% or more is detected. On the real runs, partial bypass of 5\% was never detected and of 25--50\% always. The estimated bypassed share was within 0.008 of the packet-measured share (mean error 0.0015). One loss pattern cannot be corrected: if log lines are lost only for counter events outside the matched population (for example denies), $\tilde C$ is inflated by up to that population's share and a 20\% bypass can be hidden. In our runs that population had a median share of 0 and a 90th percentile of 3.3\%.
+
+\begin{table}[t]
+\caption{Monte Carlo study of the coverage statistic (864 parameter cells, 1{,}000 windows each). Cover: share of cells where the upper limit held in $<$98\% of windows. Alert@$x$: largest alert probability at true coverage $x$.}\label{tab:mc}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Statistic & Cover$<$.98 & Alert@$\ge$.99 & Alert@.95\\
+\midrule
+$U$, Wilson (v3) & 3.9\% & 0.1\% & 2.1\%\\
+$U$, Clopper--Pearson (v3.1) & 0.3\% & 0\% & 1.4\%\\
+Wilson on $C$, no completeness & 67\% & 100\% & 100\%\\
+Joint parametric bootstrap & 13\% & 49\% & 98\%\\
+\midrule
+\multicolumn{4}{@{}p{0.97\columnwidth}@{}}{Per-window power of $U$ for 10\% bypass, complete logs: $n$=30: .17, 90: .40, 180: .71, 300: .91}\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[t]
 \caption{Causal stress replay of the 51 scenario runs (132 episodes; 39.8 benign pair-hours). Mean of 30 seeds for random conditions. Recall W/C; FA per benign pair-hour; Dg: benign windows degraded.}\label{tab:stress}
@@ -188,7 +248,7 @@ combined (20\% fw, 50\% flow, $-$10~s) & .90/.77 & 1.11 & 0 & .94/.91 & .66 & 0\
 \textbf{RQ4: Baselines, ablation and cost.} An idealized route check that knows the true route state detects all 47 route-caused coverage episodes (median 12~s with change events, 55~s polling each minute) and none of the 85 disruption episodes; InspectGuard complements it. Counting drops appliance-wide instead of per pair adds 34 false alarms; a point estimate $C<0.95$ instead of $U$ gains 4 detections and adds 35 false alarms. With complete logs, the $H$ and $S$ terms changed no verdict. Benign development windows never exceeded 8 pair drops, so $D_p>20$ alone (set from development data) would detect 125/132 here. On the appliances, at 5.6--36.5 new connections per second, instrumentation cost at most 4.0--11.8 CPU points of the 2-vCPU instance (an upper bound that includes our measurement sampler), $\le$2.8\% of one core for the collectors and about 20~MB of memory.
 
 \section{Discussion and Limitations}\label{sec:discussion}
-\textbf{Complement, not replacement.} For route-caused bypass with a modeled topology, route checks are faster and have no detection floor. InspectGuard adds what configuration cannot show: whether connections were dropped for lack of state (S2, S3, N1) and data-plane evidence independent of a model. The failover finding suggests that operators update return-path route tables first, or commit synchronized state continuously.
+\textbf{Complement, not replacement.} For route-caused bypass with a modeled topology, route checks are faster and have no detection floor. InspectGuard adds what configuration cannot show: whether connections were dropped for lack of state (S2, S3, N1) and data-plane evidence independent of a model. The failover finding suggests updating return-path route tables first, or disabling conntrackd's external cache so that replicated state enters the kernel table directly~\cite{conntrackd} (at a memory and CPU cost); we have not tested either.
 
 \textbf{What is not claimed.} $U$ is a decision statistic, not a confidence bound. Selective loss of unmatched counter events can hide bypass; $\kappa_p$ itself should be monitored. Low-volume pairs and incomplete logs raise the detection floor. Latency is about two minutes. [S8 LIMITATION PENDING]
 
