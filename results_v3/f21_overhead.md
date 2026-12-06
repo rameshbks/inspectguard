@@ -18,3 +18,11 @@ Phases of 300 s at k parallel copies of the standard workload; "on" = per-pair u
 | nva2  | off    |   1 |           6.88 |          0.1  |                 0    |            690 |              83 |            0 |                0 |                5.4 |
 | nva2  | off    |   4 |           6.85 |          0.15 |                 0    |            691 |              40 |            0 |                0 |               21.7 |
 | nva2  | off    |   8 |           6.87 |          0.15 |                 0    |            691 |              47 |            0 |                0 |               43.6 |
+New connections per second through nva1 in the "on" phases (unique-counter rates): 1x 5.6 (db 4.0, on-prem 1.4); 2x 10.9; 4x 22.2; 8x 36.5 (db 21.4, on-prem 8.7).
+
+Reading: on the active appliance the instrumented configuration used 4.0 / 9.6 / 11.8 more CPU points (of 2 vCPUs) than the
+uninstrumented one at 5.6 / 22 / 36.5 new connections/s. This is an UPPER bound: the per-second measurement sampler lists
+the nft sets (up to 4,166 elements in "on", empty in "off") and that listing is charged to "on". On the idle standby the
+difference is 3.3 points with no traffic (once-per-second counter sampling that spawns nft). Collector processes
+(conntrack -E, sidecar): <= 2.8% of one core. Kernel softirq: +0.6 points at 8x. Memory: ~20 MB less available.
+Peak set size 4,166 elements (1.6% of the 262,144 capacity).
