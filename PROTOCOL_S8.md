@@ -61,7 +61,7 @@ Isolation check (Sec. 3) per S8 run. Session survival: persist_open / persist_br
   Under D1: 10/10 hold episodes detected, property-correct, latency median 213 s, max 242 s; 0 false alarms in
   5.4 benign pair-hours (C8 and S8 outside episodes).
 - Revert: all 10 long-lived sessions broke 11-13 s after every revert (stale TCP window state; ~200 IG-INV drops
-  per run on nva1). Detected 2/10 revert continuity episodes (all rules): 41-108 drops per pair over two windows,
-  below D>100, and H/S do not apply without handshakes. Small in-flight drop bursts at the change (6 episodes) and
+  per run on nva1). Detected 2/10 revert continuity episodes (all rules): the two windows with 108 drops (D>100); the
+  other eight had 41-82, and H/S do not apply without handshakes. Small in-flight drop bursts at the change (6 episodes) and
   periodic retransmission drops of the dead sessions after the revert (29) were not detected and caused no break.
 
