@@ -25,7 +25,7 @@
 | + causal session grouping (8.12) | 124/132 | 115/132 | 3 | 0 (identical tables) |
 | rule v3.1 (replay) | 124/132 | 115/132 | 3 | 0 |
 
-Ground-truth changes (8.6, 8.10) do not touch the detector. On batch 1 (22 runs) the clock mapping moved 27 on-prem episodes from "outside the observation interval" into the interval (excluded 31 -> 4); on B0 it removed 2 spurious episodes (59 connections).
+Ground-truth changes (8.6, 8.10) do not touch the detector. On batch 1 (22 runs) the clock mapping reduced episodes excluded as "outside the observation interval" from 31 to 4 (misplaced on-prem timestamps; most were artifacts that vanish once aligned) and raised included episodes from 55 to 57; on B0 it removed 2 spurious episodes (59 connections).
 
 ## Development vs evaluation data
 
