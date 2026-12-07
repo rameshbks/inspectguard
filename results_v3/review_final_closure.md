@@ -28,3 +28,11 @@ found in the PDF itself were corrected. Tests: `python3 -m pytest tests` (all pa
 | R04 | closed | Prefix replay cuts accounting with every other stream (v3.2 runs identical); accounting admitted at sampling time (receipt not recorded) stated in the paper; +1..10 s delay changes no verdict. | f06_prefix_replay.md, f05_e_delay.md |
 | R05 | closed | Ledger: the frozen-code miss is the S1_s31 app>onprem continuity episode; paper now says "a short disruption episode coincident with an S1 bypass"; totals unchanged. | episodes_ledger.csv; f01_versions.md |
 | R06 | closed | Abstract: v3.1 "mitigates some of their effects through property-specific abstention"; S8: "one-sided 95% Poisson upper bound"; RQ2: homogeneous Poisson model, limited by clustering. | paper |
+
+## Follow-up gaps G01-G03 (2026-12-07)
+
+| ID | Status | Action |
+|---|---|---|
+| G01 | closed | A_E reported (r03_e_availability.md: 220 usable of 1,762 candidates in S8b holds); limitations state that E's 50% threshold counts only sessions with usable evidence, so its affected share need not describe all active sessions. |
+| G02 | closed | Algorithm 1 computes kappa_p only when coverage evidence is known; a missing or reset counter never becomes a valid zero. Implementation already did this (U undefined with a missing counter; W requires known coverage; D_p > 100 alerts with coverage unknown: tests/test_review_v2.py, tests/test_rule_v31.py). Pseudocode only. |
+| G03 | closed | Algorithm 1 returns "no new connections or drops" (not "no traffic"); v3.2: "established only", with E evaluated or unknown without usable evidence; "healthy within the evaluated scope". |
