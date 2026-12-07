@@ -44,6 +44,7 @@ SECTIONS = [
     ("Combined counter undercount and log loss (final review F09)", f"{R}/f09_undercount_plus_loss.md", None, None),
     ("Prefix-replay causality check (final review F06)", f"{R}/f06_prefix_replay.md", None, None),
     ("Closure of the Draft-5 technical review", f"{R}/review_draft5_closure.md", None, None),
+    ("Availability of established-session evidence (final-v2 review R03)", f"{R}/r03_e_availability.md", None, None),
     ("Closure of the final technical review", f"{R}/review_final_closure.md", None, None),
     ("Instrumentation overhead", f"{R}/f21_overhead.md", None, None),
 ]

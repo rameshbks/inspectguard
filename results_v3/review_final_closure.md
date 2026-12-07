@@ -17,3 +17,14 @@ found in the PDF itself were corrected. Tests: `python3 -m pytest tests` (all pa
 | F09 | P1 | closed (new result) | Combined undercount + log loss replay (4 paired levels, 5 seeds): undercount masks loss and raises false alarms (10% loss + 5% undercount: 0.6 -> 4.1/h; measured 2.5% + 5%: 0.18 -> 0.38/h); recall not reduced. Reported in the paper. | f09_undercount_plus_loss.md |
 | F10 | P1 | closed | Validity: snapshots show missing state only in the diagnostic run; missing SYN is consistent with, not proof of, missing state; campaign N1 mechanism inferred. | paper |
 | P2 | - | closed | "telemetry a tenant already has" -> tenant-visible telemetry plus firewall instrumentation; v3.1 = per-property abstention; "a an" typo; "implementation is correct" -> agrees with intended counting semantics; missed S1 episode confirmed as disruption; Monte Carlo zero-alert bound per cell at 95%; concurrent route-update requests; conclusion qualified by volume and telemetry; all 21 references checked against publisher records (Batfish SIGCOMM'23 pp. 122-135, CAV'21 LNCS 12760 pp. 851-862, AuditBox authors, AWS page title); single-blind (organizer email), 6 pages, US letter. | paper |
+
+## Final-v2 review (six gaps), 2026-12-07
+
+| ID | Status | Action | Evidence |
+|---|---|---|---|
+| R01 | closed | Eq. 1 written piecewise (N_p > 0; valid N_p = 0 -> U_W(C, n)); evaluated only with known coverage evidence; missing/reset counters are not valid zeros; contradictory counts unknown in v3.1. | paper; tests/test_edge_semantics.py |
+| R02 | closed | Verdict returns {W, K, cov, cont, reasons}; code already outputs coverage_known / continuity_known; tests for cov unknown + cont violation, the reverse, both unknown, both healthy, established-only traffic (reason established_only, not no_traffic). | tests/test_review_v2.py |
+| R03 | closed (new finding) | Active / usable / unknown / affected counts and A_E reported; E not applicable with no usable candidate. Finding: the firewall removed bypassed entries ~300 s after the change, after which E abstains; stated in the paper. | r03_e_availability.md; causal.est_active (reporting only) |
+| R04 | closed | Prefix replay cuts accounting with every other stream (v3.2 runs identical); accounting admitted at sampling time (receipt not recorded) stated in the paper; +1..10 s delay changes no verdict. | f06_prefix_replay.md, f05_e_delay.md |
+| R05 | closed | Ledger: the frozen-code miss is the S1_s31 app>onprem continuity episode; paper now says "a short disruption episode coincident with an S1 bypass"; totals unchanged. | episodes_ledger.csv; f01_versions.md |
+| R06 | closed | Abstract: v3.1 "mitigates some of their effects through property-specific abstention"; S8: "one-sided 95% Poisson upper bound"; RQ2: homogeneous Poisson model, limited by clustering. | paper |

@@ -346,6 +346,23 @@ def est_counts(acct, recs, w0, w1, T):
     return known, unins
 
 
+def est_active(recs, w0, w1, T, app_prefix="10.0.1."):
+    """Review R03 (reporting only, not used by any rule): established-session candidates of one pair in [w0, w1):
+    distinct app-originated 5-tuples with a flow record ingested by T that meets E's minimum packets and duration.
+    est_known / est_active = A_E, the share of candidates with usable accounting evidence."""
+    seen = set()
+    for r in recs:
+        k = r["key"]
+        if r["ingested"] > T or r["end"] <= w0 or r["start"] >= w1:
+            continue
+        if r["packets"] < EST_MIN_PACKETS or r["end"] - r["start"] < EST_MIN_DURATION:
+            continue
+        if not str(k[0]).startswith(app_prefix):          # originating direction only, as est_counts matches it
+            continue
+        seen.add((k[0], k[2], k[1], k[3]))
+    return len(seen)
+
+
 _CACHE = {}
 
 
@@ -487,8 +504,9 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
             if acct is not None:                  # F17 established-session evidence (rule v3.2)
                 recs = [r for k_ in pair_keys[pair] for r in fidx.get(k_, ()) if r["start"] < w1 and r["end"] > w0]
                 est_known, est_unins = est_counts(acct, recs, w0, w1, T - CTR_DELAY)
+                est_act = est_active(recs, w0, w1, T)
             else:
-                est_known = est_unins = np.nan
+                est_known = est_unins = est_act = np.nan
             drops = delta(ct, cv["invalid_drop"], w0, w1, T - CTR_DELAY)
             pc = "inv_" + pair.replace(">", "_")
             drops_pair = delta(ct, cv[pc], w0, w1, T - CTR_DELAY) if pc in cv else drops   # v2: per-pair counter exists
@@ -536,7 +554,7 @@ def build(run_dir, window=60.0, spoke_cidr="10.0.1.0/24", lateness=LATENESS, dro
                 logged_pair=L_p, counter_pair=np.nan if N_p is None else N_p, drops_missing=drops_pair is None,
                 N_nva1=np.nan if per["nva1"][0] is None else per["nva1"][0], L_nva1=per["nva1"][1],
                 N_nva2=np.nan if per["nva2"][0] is None else per["nva2"][0], L_nva2=per["nva2"][1],
-                clock_offset=clk_off, n_offsets=len(offs), est_known=est_known, est_uninspected=est_unins,
+                clock_offset=clk_off, n_offsets=len(offs), est_known=est_known, est_uninspected=est_unins, est_active=est_act,
                 label=label(meta, pair, w0, w1)))
     return pd.DataFrame(rows), meta
 
