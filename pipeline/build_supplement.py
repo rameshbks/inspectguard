@@ -36,6 +36,11 @@ SECTIONS = [
     ("Established-session evidence: regression matrix (F02)", f"{R}/f02_e_matrix.md", None, None),
     ("Causal-availability sensitivity (F04)", f"{R}/f04_availability_sensitivity.md", None, None),
     ("Clean-environment reproduction (F14)", f"{R}/f14_reproduction.md", None, None),
+    ("Counter population and 5-tuple reuse sensitivity", f"{R}/f03_reuse_sensitivity.md", None, None),
+    ("Drop-only disruption tests on the primary campaign", f"{R}/f10_drop_only_primary.md", None, None),
+    ("Causal availability of accounting (v3.2)", f"{R}/f05_e_delay.md", None, None),
+    ("Run inventory", f"{R}/f16_run_inventory.md", None, None),
+    ("Closure of the Draft-5 technical review", f"{R}/review_draft5_closure.md", None, None),
     ("Instrumentation overhead", f"{R}/f21_overhead.md", None, None),
 ]
 

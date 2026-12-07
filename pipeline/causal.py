@@ -658,6 +658,9 @@ def rule_v31(df):
             reasons[i].append(why)
         return mask
     cov_unknown |= flag(np.isnan(N), "counter_missing")
+    # review of Draft 5, F02: logs show new connections but the counter shows none -> contradictory populations;
+    # coverage unknown instead of kappa_p = 1 (never occurred in the 52 + 16 runs; changes no reported verdict)
+    cov_unknown |= flag((np.nan_to_num(N, nan=-1) == 0) & (np.nan_to_num(L) >= APPLIANCE_MIN), "counter_inconsistent")
     cov_unknown |= flag(~np.isnan(k) & (k < MIN_COMPLETENESS), "low_completeness")
     for nv in ("nva1", "nva2"):
         Nx = df[f"N_{nv}"].values; Lx = df[f"L_{nv}"].astype(float).values

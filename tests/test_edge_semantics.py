@@ -54,11 +54,14 @@ def test_low_power_is_healthy_with_reason_in_v31():
     assert r["state"][0] == "healthy" and "low_power" in r["reason"][0]
 
 
-def test_logs_with_zero_counter_documented():
-    """L_p > 0 with N_p = 0 (inconsistent populations) never occurred in the 52 runs. Both rules then treat the
-    counter as valid zero (kappa_p = 1): the verdict is defined and rests on C alone."""
-    for rule in (lambda d: causal.rule_v3(d)[5][0], lambda d: causal.rule_v31(d)["U"][0]):
-        assert np.isfinite(rule(df(counter_pair=0.0, logged_pair=10)))
+def test_logs_with_zero_counter():
+    """L_p > 0 with N_p = 0 (contradictory populations) never occurred in the 52 + 16 runs. Frozen v3 treats the
+    counter as valid zero (kappa_p = 1, defined verdict); v3.1 marks coverage unknown (review of Draft 5, F02)."""
+    assert np.isfinite(causal.rule_v3(df(counter_pair=0.0, logged_pair=10))[5][0])
+    r = causal.rule_v31(df(counter_pair=0.0, logged_pair=10, N_nva1=0.0, L_nva1=10))
+    assert r["state"][0] == "degraded" and "counter_inconsistent" in r["reason"][0]
+    r = causal.rule_v31(df(counter_pair=0.0, logged_pair=0, matched=0, N_nva1=0.0, L_nva1=0))   # valid zero + flows
+    assert r["state"][0] == "violation"
 
 
 @pytest.mark.parametrize("kw", [dict(n_new=0, matched=0), dict(counter_pair=0.0, logged_pair=0),

@@ -34,6 +34,8 @@ def hist(kind, upto=len(TS)):
         return {j: 10 * j for j in range(upto)}
     if kind == "frozen":                                # tracked, ESTABLISHED, no packet since t=100
         return {j: 10 * min(j, 10) for j in range(upto)}
+    if kind == "intermittent":                          # bypassed for part of the record, inspected again at t=160
+        return {j: 10 * min(j, 10) + 10 * max(0, j - 16) for j in range(upto)}
     if kind == "closed":                                # entry disappears at t=150 (closed or expired)
         return {j: 10 * min(j, 10) for j in range(15)}
     if kind == "reset":                                 # entry replaced by a new incarnation, counters restart
@@ -89,6 +91,13 @@ CASES = [
      "negative increase counted as inspected (no alarm; conservative)"),
     ("migration: old frozen, new appliance creates entry mid-record", [{"nva1": "frozen", "nva2": "appears_late"}] * 6,
      None, None, (6, 6, True), "LIMITATION: false E possible when sessions move to an appliance without prior entry"),
+    ("intermittent bypass (inspected again within the record)", [{"nva1": "intermittent"}] * 6, None, None,
+     (6, 0, False), "not detected: any appliance increase over the record counts as inspected"),
+] + [
+    (f"affected share {k}/10", [{"nva1": "frozen"}] * k + [{"nva1": "inspected"}] * (10 - k), None, None,
+     (10, k, k >= 5), "F09 sweep: alarm iff >= 2 sessions and >= 50% of established sessions")
+    for k in (1, 2, 3, 5, 7, 10)
+] + [
     ("migration: both appliances tracked before record, new one counts", [{"nva1": "frozen", "nva2": "inspected"}] * 6,
      None, None, (6, 0, False), "sum over appliances"),
 ]
