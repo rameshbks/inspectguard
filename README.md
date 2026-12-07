@@ -68,6 +68,8 @@ python3 -m pytest tests/
    ```
    Unit tests that need recorded runs are skipped when `runs_oci/` is absent.
 
+See REPRODUCE.md for a one-hour independent reproduction.
+
 ## Data
 
 The Zenodo record holds one archive per batch. Each run directory contains flow logs, firewall
