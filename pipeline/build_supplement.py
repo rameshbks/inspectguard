@@ -39,6 +39,7 @@ SECTIONS = [
     ("Counter population and 5-tuple reuse sensitivity", f"{R}/f03_reuse_sensitivity.md", None, None),
     ("Drop-only disruption tests on the primary campaign", f"{R}/f10_drop_only_primary.md", None, None),
     ("Causal availability of accounting (v3.2)", f"{R}/f05_e_delay.md", None, None),
+    ("Overhead of per-connection accounting (F14)", f"{R}/f14_acct_overhead.md", None, None),
     ("Run inventory", f"{R}/f16_run_inventory.md", None, None),
     ("Closure of the Draft-5 technical review", f"{R}/review_draft5_closure.md", None, None),
     ("Instrumentation overhead", f"{R}/f21_overhead.md", None, None),
