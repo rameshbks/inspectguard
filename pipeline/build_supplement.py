@@ -29,8 +29,13 @@ SECTIONS = [
     ("Continuity evidence", f"{R}/f04_continuity_evidence.md", None, None),
     ("Synchronized failover (N1) timeline", f"{R}/f16_n1_timeline.md", "fig_failover.pdf",
      "Diagnostic failover: invalid-state drops per appliance and kernel / external-cache entries."),
-    ("Established-session bypass S8/C8: frozen scoring", f"{R}/s8.md", None, None),
-    ("Established-session bypass S8/C8: episode-extent scoring (deviation D1)", f"{R}/s8_extent.md", None, None),
+    ("Established-session bypass, confirmation campaign S8b (PROTOCOL_S8b, primary scoring)", f"{R}/s8b_extent.md", None, None),
+    ("Established-session bypass, confirmation campaign S8b: frozen first-segment scoring", f"{R}/s8b.md", None, None),
+    ("Established-session bypass, exploratory campaign S8: episode-extent scoring (deviation D1)", f"{R}/s8_extent.md", None, None),
+    ("Established-session bypass, exploratory campaign S8: frozen scoring", f"{R}/s8.md", None, None),
+    ("Established-session evidence: regression matrix (F02)", f"{R}/f02_e_matrix.md", None, None),
+    ("Causal-availability sensitivity (F04)", f"{R}/f04_availability_sensitivity.md", None, None),
+    ("Clean-environment reproduction (F14)", f"{R}/f14_reproduction.md", None, None),
     ("Instrumentation overhead", f"{R}/f21_overhead.md", None, None),
 ]
 
@@ -39,7 +44,9 @@ def body(path):
     t = open(path).read()
     t = re.sub(r"^# .*\n", "", t, count=1)                       # drop the file's own title
     t = re.sub(r"^(#+) ", lambda m: "#" * (len(m.group(1)) + 1) + " ", t, flags=re.M)
-    if path.endswith("s8_extent.md"):
+    if path.endswith("_extent.md"):
+        t = t.split("## Per episode")[0].split("### Per episode")[0]
+    if path.endswith("s8b_extent.md"):
         t = t.split("## Per episode")[0].split("### Per episode")[0]
     return t.strip()
 

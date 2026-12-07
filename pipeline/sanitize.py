@@ -44,9 +44,11 @@ def build_map(found, known):
         if any(ipaddress.IPv4Address(v) in n for n in PSEUDO):
             sys.exit(f"address {v} already lies in a pseudonym range; refusing to map")
     m = dict(known)
-    pool = ipaddress.ip_network("198.18.0.0/15").hosts()
+    used = set(m.values())                           # never hand out a pseudonym twice (mapping stays injective)
+    pool = (str(a) for a in ipaddress.ip_network("198.18.0.0/15").hosts() if str(a) not in used)
     for ip in sorted((x for x in found if x not in m), key=lambda s: tuple(map(int, s.split(".")))):
-        m[ip] = str(next(pool))
+        m[ip] = next(pool)
+    assert len(set(m.values())) == len(m), "pseudonym collision"
     return m
 
 
@@ -68,16 +70,20 @@ def main():
     ap.add_argument("src", nargs="+"); ap.add_argument("--out", required=True)
     ap.add_argument("--map", required=True); ap.add_argument("--known", required=True)
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--map-only", action="store_true", help="use --map as is, do not collect addresses")
     ap.add_argument("--zip", action="store_true", help="write one zip per source dir instead of a plain tree")
     a = ap.parse_args()
-    if os.path.exists(a.map):
+    if a.map_only:                                   # reuse an existing complete map (output is scanned afterwards)
+        m = json.load(open(a.map))
+    elif os.path.exists(a.map):
         m = json.load(open(a.map))
         new = collect(a.src) - set(m)
         if new:
             m = build_map(collect(a.src) | set(m), {**json.load(open(a.known)), **m})
     else:
         m = build_map(collect(a.src), json.load(open(a.known)))
-    json.dump(m, open(a.map, "w"), indent=0)
+    if not a.map_only:
+        json.dump(m, open(a.map, "w"), indent=0)
     if a.zip:                                        # one compressed archive per source directory, no plain copy
         import zipfile
         mb = {k.encode(): v.encode() for k, v in m.items()}

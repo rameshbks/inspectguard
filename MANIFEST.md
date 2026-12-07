@@ -16,6 +16,8 @@
 | 2026-12-05 17:36 | 3e93ce9 | Causal session grouping fix found by truncation test (8.12) |
 | 2026-12-05 20:39 | 0c98409 | Rule v3.1 (post-campaign, replay-evaluated, labelled as such) |
 | 2026-12-06 08:34-14:25 | - | S8/C8 runs under PROTOCOL_S8 (frozen, tag s8-frozen); results and deviation D1 in PROTOCOL_S8.md Sec. 7-8 |
+| 2026-12-06 16:30 | a976477 (tag s8b-frozen) | PROTOCOL_S8b frozen and pushed to GitHub before any S8b run |
+| 2026-12-06 21:08 - 12-07 02:45 | - | S8b runs (8, seeds 61-65 / 61-63); results PROTOCOL_S8b.md Sec. 8 |
 | 2026-12-06 15:10 | (this commit) | v3.1 clock-offset diagnostic: sample of up to 60 sessions taken in a deterministic order (was set order, so offsets varied by < 0.4 s between executions); no verdict changed on S8 re-scoring; the 15-s tolerance is unaffected |
 
 ## Impact of each post-freeze change on the 52-run results

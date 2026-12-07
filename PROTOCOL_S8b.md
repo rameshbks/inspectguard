@@ -53,4 +53,22 @@ Q3 (descriptive). Do v3 and v3.1 stay silent on hold episodes (no coverage evide
   is stated as confirmed if >= 8/10 property-correct and 0 E alarms in C8, otherwise reported as not confirmed.
 
 ## 7. Deviations
-(none yet)
+None. All eight runs completed on 2026-12-06/07 (21:08-02:45 EST) in the frozen order with seeds 61-65 / 61-63; no run
+was repeated. The analysis was run with the code checked out at tag s8b-frozen (git worktree), unchanged.
+
+## 8. Results (results_v3/s8b.md: frozen first-segment scoring; results_v3/s8b_extent.md: primary scoring)
+- Isolation: 5/5 S8 runs (no W-NEW/W-REPLY and no persist_break in the hold).
+- Q1 (primary): v3.2 detected 10/10 hold episodes with the right property (exact 95% CI 0.692-1.000); 5/5 runs
+  (0.478-1.000); latency median 215 s, max 242 s. False alarms: 0 in 4.62 benign pair-hours (Poisson 95% upper bound
+  0.649/h); E alarms in C8: 0. Session level: 190/220 established-session observations in full-hold windows marked
+  uninspected; 0/160 in C8 hold windows. Expectation (>= 8/10, 0 E alarms in C8, latency 180-260 s): MET. The claim is
+  stated as confirmed.
+- Q2 (secondary): revert-phase continuity episodes 10 (all ten sessions broke 11.3-13.4 s after every revert;
+  183-198 IG-INV drops per run). v3 / v3.1: 2/10 (0.025-0.556); v3.2: 2/10 property-correct; v31+D>20: 10/10
+  (0.692-1.000); v31+rate>0.05: 10/10 (0.692-1.000); 0 false alarms for every variant. Expectation: MET.
+  Apply-phase episodes (7, in-flight drops at the change, no session broke): D>20 4/7, rate 7/7, others 0/7.
+  Other-phase episodes (46, retransmission drops of the dead sessions): 0 detected by any rule.
+- Q3: v3 and v3.1 detected 0/10 hold episodes with the right property (2 hold episodes overlapped by revert
+  continuity alerts, property W not named). Expectation: MET.
+- Frozen first-segment scoring (reported alongside): every rule 0/10, v3.2's 35 E alarms inside the holds counted as
+  false alarms, as in the exploratory campaign.
