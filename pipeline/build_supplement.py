@@ -41,7 +41,10 @@ SECTIONS = [
     ("Causal availability of accounting (v3.2)", f"{R}/f05_e_delay.md", None, None),
     ("Overhead of per-connection accounting (F14)", f"{R}/f14_acct_overhead.md", None, None),
     ("Run inventory", f"{R}/f16_run_inventory.md", None, None),
+    ("Combined counter undercount and log loss (final review F09)", f"{R}/f09_undercount_plus_loss.md", None, None),
+    ("Prefix-replay causality check (final review F06)", f"{R}/f06_prefix_replay.md", None, None),
     ("Closure of the Draft-5 technical review", f"{R}/review_draft5_closure.md", None, None),
+    ("Closure of the final technical review", f"{R}/review_final_closure.md", None, None),
     ("Instrumentation overhead", f"{R}/f21_overhead.md", None, None),
 ]
 

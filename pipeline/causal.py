@@ -118,6 +118,7 @@ AVAIL_BOUND = 1.0      # F03: availability of an event without a recorded arriva
 # accounting sample (usable only DELAY s after it was taken). Defaults 0 = the reported configuration.
 FW_EXTRA = float(os.environ.get("IG_FW_EXTRA_DELAY", "0"))
 CTR_DELAY = float(os.environ.get("IG_CTR_DELAY", "0"))
+COUNTER_SCALE = float(os.environ.get("IG_COUNTER_SCALE", "1"))   # review F09: <1 = counter misses that share
 _KTS = re.compile(r"\s*\[(\d+\.\d+)\]")
 
 
@@ -245,6 +246,10 @@ def counter_series(run_dir):
         if f in present:
             for n in ("nva1", "nva2"):
                 out[f"{f}@{n}"] = np.array([r.get(n, {}).get(f, 0) for r in rows])
+    if COUNTER_SCALE != 1.0:                           # review F09 sensitivity: new-connection counters undercount
+        for f in list(out):
+            if f.startswith(("cn_app_", "conn_new", "allowed_new")):
+                out[f] = out[f] * COUNTER_SCALE
     return t, out
 
 

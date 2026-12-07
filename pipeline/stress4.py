@@ -107,8 +107,13 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, default=30)
     ap.add_argument("--out", required=True)
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--conds", default="", help="override conditions, e.g. 'fw_loss:0.1,none:0' (stochastic ones get --seeds seeds)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.conds:
+        cs = [(c.split(":")[0], float(c.split(":")[1])) for c in a.conds.split(",")]
+        DET = [c for c in cs if c[0] in ("none", "fw_one_nva", "skew")]
+        STOCH = [c for c in cs if c not in DET]
     per_run = len(DET) + len(STOCH) * a.seeds
     jobs = [j for r in a.runs for j in ([(r, k, v, 1) for k, v in DET] +
                                         [(r, k, v, s) for k, v in STOCH for s in range(1, a.seeds + 1)])]
