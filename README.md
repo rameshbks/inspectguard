@@ -25,7 +25,7 @@ Sanitized evaluation data (52 protocol-v3 runs, the diagnostic failover/overhead
 | `workload/` | seeded traffic generator and on-prem services |
 | `tests/` | unit tests for the detector, rules, availability and ground truth |
 | `results_v3/` | episode and alert ledgers, audit sheet, all result tables of the paper (`f*.md`, `stress4*`, `calib/`) |
-| `paper_v4/` | paper source |
+| `paper_v6/` | submitted paper (source and PDF); `paper_v4/` earlier draft |
 | `lab/`, `injector/`, `collector/` | earlier Tier B emulated lab (namespaces); not used for the paper's results |
 
 Tags: `v3-frozen` (detector and ledger code as run on the campaign), `s8-frozen` (code and protocol before the S8/C8 runs).

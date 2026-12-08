@@ -1,0 +1,306 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,backgrounds}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-\do.\do_}
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+
+\begin{document}
+
+\title{InspectGuard: Passive Verification of Firewall Inspection Coverage and Stateful Continuity in Hybrid Clouds from Tenant Telemetry}
+
+\author{\IEEEauthorblockN{Ramesh Subramani}
+\IEEEauthorblockA{New York University\\
+New York, NY, USA\\
+rs10116@nyu.edu}
+\and
+\IEEEauthorblockN{Abdul Khadir Mahamed}
+\IEEEauthorblockA{New York University\\
+New York, NY, USA\\
+am16565@nyu.edu}
+\and
+\IEEEauthorblockN{Sai Pavan Kumar Mandapaka}
+\IEEEauthorblockA{New York University\\
+New York, NY, USA\\
+sm13733@nyu.edu}}
+
+\maketitle
+
+\begin{abstract}
+Hybrid clouds route traffic through stateful firewall appliances, and two properties fail silently: new connections that reach no firewall (\emph{inspection coverage}) and packets a firewall drops as invalid because its connection state is missing or stale (\emph{invalid-state disruption}). InspectGuard checks both from provider flow logs and instrumentation of customer-managed firewalls, deciding causally 90~s after each one-minute window. A per-pair kernel connection counter measures how complete the firewall log is; an uncertainty-adjusted statistic, empirically evaluated rather than a calibrated confidence bound, uses it to test coverage, and windows with unreliable evidence are reported as degraded. Under a protocol frozen before 52 runs on Oracle Cloud with an IPsec/BGP on-premises site, scored against packet captures and kernel drop logs, the frozen rule detected 123 of 132 episodes, including 71 of 72 in five failure classes, with 3 false alarms in 63.8 benign pair-hours. A 30-seed replay identifies firewall-log loss and clock offset as its weak points. Kernel-state snapshots explain why a state-synchronized failover still broke hundreds of connections per run. A confirmation campaign shows that bypass carrying only established sessions evades the coverage test; a per-connection test detected all 10 such episodes, and a simple drop-count test, which we recommend, all 10 resulting breakages.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cloud security, hybrid cloud, stateful firewall, network virtual appliance, flow logs, runtime verification
+\end{IEEEkeywords}
+
+\section{Introduction}
+Enterprises that extend data centers into public clouds usually centralize inspection: route tables send traffic between tiers, and between the cloud and on-premises networks, through a stateful firewall running as a network virtual appliance (NVA). This fails quietly. A new subnet is provisioned without the route to the firewall, or the firewall hop is removed during troubleshooting and never restored; applications keep working. Stateful failures are subtler: if return traffic reaches an appliance that lacks the connection's state, every route still points at a firewall, yet connections fail.
+
+Configuration verifiers~\cite{fogel2015batfish,beckett2017minesweeper,backes2019tiros,brown2023batfish} answer whether the configuration sends traffic through the firewall. We ask whether new connections \emph{actually} reached one, and whether appliances dropped connections for lack of state, using only telemetry a cloud tenant receives plus instrumentation of its own customer-managed firewall appliances (not a provider-managed firewall service). Our questions are: \textbf{RQ1} detection and attribution against packet ground truth; \textbf{RQ2} false alarms in normal operation and benign disruptions; \textbf{RQ3} statistical validity and behavior under partial bypass and imperfect telemetry; \textbf{RQ4} what each component and baseline contributes, and at what cost.
+
+We use a transparent statistical test, not a learned detector: learned network anomaly detectors can require substantial labeled data and may explain individual alarms poorly~\cite{sommer2010outside}, and inaccurate labels and weak baselines are common pitfalls of machine learning in security~\cite{arp2022dos}. Our properties are precisely defined, so every verdict carries a reason, and our released telemetry, labeled per connection from ground truth, gives learned detectors a benchmark and a rule baseline.
+
+Our contributions are: (i) a causal reconciliation method whose coverage test corrects for incomplete firewall logs with a per-pair kernel counter, with explicit verdict states (Sec.~\ref{sec:design}); (ii) a real hybrid-cloud evaluation against packet and kernel ground truth under protocols frozen before the runs (Secs.~\ref{sec:method}--\ref{sec:results}); and (iii) kernel-state evidence of how a synchronized failover breaks connections.
+
+\section{Problem, Scope and Threat Model}\label{sec:problem}
+A deployment has zones and an intent policy listing the zone pairs whose traffic must be inspected. Per pair we verify \textbf{new-connection inspection coverage}: the first SYN of every new TCP connection reaches an appliance (W-NEW). Ground truth also labels uninspected return handshakes (W-REPLY) and uninspected data of established connections (W-EST), which we report separately. We also detect \textbf{invalid-state forwarding disruption}: an appliance receives a packet of a policy-permitted connection during establishment or after it, its kernel classifies the packet as invalid because a matching state entry is missing, inconsistent or stale, and drops it. A \emph{healthy} verdict means that no violation was detected within this scope, not that one is absent. We consider misconfiguration and an insider with valid credentials changing routes; a compromised firewall or log pipeline is out of scope. Telemetry is assumed authentic but possibly incomplete, delayed or skewed. The scope is IPv4 TCP from policy zones, without NAT on the inspection path. Table~\ref{tab:scen} lists the scenarios.
+
+\begin{table}[t]
+\caption{Scenarios. W = coverage, C = invalid-state disruption. Route: an ideal route-table check can see the cause. N, B0 and C8 were expected benign; N1 turned out to disrupt connections.}\label{tab:scen}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}>{\raggedright}p{0.75cm}>{\raggedright}p{4.5cm}c>{\centering\arraybackslash}p{0.7cm}@{}}
+\toprule
+ID & What happens (typical cause) & Prop. & Route\\
+\midrule
+S1 & More-specific prefix sends on-prem traffic to the VPN gateway directly & W & yes\\
+S2 & Return path through the other appliance (asymmetric route) & C & no\\
+S3 & Failover to the standby without state synchronization & C & no\\
+S4 & Firewall hop removed on both sides (bypass never restored) & W & yes\\
+S5 & One subnet has no route to the firewall & W & yes\\
+S6$_p$ & /32 routes send $p\in\{5,10,25,50\}\%$ of db sessions around the firewall & W & yes\\
+S7 & S4 while new requests are paused & W & yes\\
+S8 & S4 applied to all tables at once; only long-lived sessions run & W-EST & yes\\
+\midrule
+N1 & Planned failover and failback with conntrackd sync & exp.\ benign & --\\
+N2/N3 & Database application stopped / VPN outage & benign & --\\
+N4 & Policy denies, 4$\times$ traffic spike, idle period & benign & --\\
+B0, C8 & Normal operation 12~h; S8's hold period without bypass & benign & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}\label{sec:related}
+\textbf{Configuration verification.} Minesweeper~\cite{beckett2017minesweeper}, Lightyear~\cite{tang2023lightyear} and Batfish~\cite{fogel2015batfish,brown2023batfish} derive the forwarding a configuration produces and check properties such as waypointing. Tiros~\cite{backes2019tiros} and the blocked-path analysis behind AWS Reachability Analyzer~\cite{bayless2021blocked} do so for cloud virtual networks, without sending packets. VMN~\cite{panda2017vmn} and NetSMC~\cite{yuan2020netsmc} verify models of stateful middleboxes. These tools find the route-caused classes; they do not observe whether connections survived an asymmetric path or a failover, and they depend on an accurate model.
+
+\textbf{Runtime path evidence.} NetSight~\cite{handigol2014netsight} and Everflow~\cite{zhu2015everflow} trace packets with switch support; proof of transit stamps packets at each service function~\cite{brockners2018pot,hara2025opot}, and AuditBox audits service chains with trusted hardware~\cite{liu2021auditbox}. All need data-plane control that a tenant of a managed cloud lacks.
+
+\textbf{Practice.} Providers document that stateful appliances need symmetric flows~\cite{azure2025nvaha,aws2025appliancemode}, and conntrackd replicates state between Linux firewalls~\cite{conntrackd}. These prevent violations but do not detect drift. Table~\ref{tab:cmp} summarizes the differences.
+
+\begin{table}[t]
+\caption{Comparison. Tenant: tenant-visible inputs only. Run: observes traffic. W/C: coverage / invalid-state disruption (model: property of a modeled network, not observed traffic). No-DP: no packet-header or provider switch changes; InspectGuard still requires tenant firewall instrumentation (conntrack events, nftables counters).}\label{tab:cmp}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Approach & Tenant & Run & W & C & No-DP\\
+\midrule
+Config.\ verification~\cite{fogel2015batfish,tang2023lightyear,backes2019tiros,bayless2021blocked} & \checkmark & -- & model & -- & \checkmark\\
+Stateful verification~\cite{panda2017vmn,yuan2020netsmc} & \checkmark & -- & model & model & \checkmark\\
+Packet tracing~\cite{handigol2014netsight,zhu2015everflow} & -- & \checkmark & \checkmark & partly & --\\
+Proof of transit~\cite{brockners2018pot,hara2025opot} & -- & \checkmark & \checkmark & -- & --\\
+\textbf{InspectGuard} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{InspectGuard Design}\label{sec:design}
+\textbf{Versions.} \textbf{v3} is the rule frozen before the campaign and gives the headline results; \textbf{v3.1} (stricter evidence checks) and \textbf{v3.2} (v3.1 plus an established-session test $E$) were added afterwards and are evaluated by replay; \emph{drop-only} replaces the disruption rule $K$ by $D_p>20$.
+
+\textbf{Inputs.} (i) \emph{Flow logs}: per-VNIC records with 5-tuple, start, end, packets, action and ingestion time~\cite{oci2025flowlogs}. (ii) \emph{Firewall telemetry}: conntrack NEW/DESTROY events, denied-connection log lines and nftables counters sampled each second. For each must-inspect pair $p$, a counter $N_p$ counts new connections: an nftables dynamic set holds each 5-tuple for 3~min, so retransmitted SYNs and denied retries count once, but a 5-tuple reused within 3~min also counts once. A second counter $D_p$ counts the pair's invalid-state drops. (iii) \emph{Intent}: zones and must-inspect pairs, evaluated by an Open Policy Agent rule~\cite{opa2025rego}.
+
+\textbf{Causal processing.} Verdicts are per pair and 60-s window, issued at $t_w=\mathrm{end}(w)+\lambda$ with $\lambda=90$~s~\cite{akidau2015dataflow}. An input is used only if it was available by $t_w$: flow records by their ingestion time, firewall events by their recorded arrival at the collector (kernel time $+1$~s where none was recorded), counter samples by their sampling time on the appliance. Event times decide only window membership. Flow sessions are grouped from those records only, so a late record can neither split nor merge a reported session.
+
+\textbf{Coverage test.} Let $n$ be the pair's flow sessions starting in $w$, $m$ those matched one-to-one to a firewall NEW or deny event of the same 5-tuple within $\pm30$~s, and $C=m/n$. Log completeness is $\kappa_p=\min(1,L_p/N_p)$, with $L_p$ the logged NEW and deny events over exactly the counter's sample interval. A real bypass lowers $C$ but not $\kappa_p$; lost log lines lower both. With $\tilde C=C/\kappa_p$, $z=2.326$ and $U_W$ the Wilson upper limit, the \emph{uncertainty-adjusted coverage statistic} is
+\begin{equation}
+U=\begin{cases}\dfrac{U_W(C,n)}{\kappa_p}+z\,\tilde C\sqrt{\dfrac{1-\kappa_p}{\kappa_p N_p}}, & N_p>0,\\[4pt] U_W(C,n), & N_p=0\text{ (valid zero)},\end{cases}
+\end{equation}
+and $W\!:\,n>0\land U<0.95$, evaluated only with known coverage evidence; $\kappa_p$ is clipped at 1. A missing or reset counter is not a valid zero, and v3.1 marks coverage unknown when $L_p\ge5$ but $N_p=0$ (never observed). For fixed $n,N_p>0$, $U$ is nondecreasing in $C$ and nonincreasing in $\kappa_p\in(0,1]$, and at $\kappa_p=1$ it reduces to the Wilson limit; it is cheap, and a derived interval for $C/\kappa_p$ is future work. Sec.~\ref{sec:results} shows that $U$ is an empirically evaluated decision statistic, not a calibrated 99\% confidence bound.
+
+\textbf{Disruption test and verdicts.} $K\!:\,D_p>100\lor(\kappa_p\ge0.5\land D_p>20\land(H>0.2\lor S>0.3))$, where $H$ is the share of matched sessions whose reply appeared in the flow log but at no appliance, and $S$ the change in the second appliance's share. Each window is \emph{no new connections or drops}, \emph{healthy}, \emph{violation} or \emph{degraded} (counter or drop counter missing, or $\kappa_p<0.5$); a degraded alert counts neither as detection nor as false alarm. This is the frozen rule \textbf{v3}; Algorithm~\ref{alg:rule} gives the complete verdict, with the v3.1 additions marked. 
+
+\begin{algorithm}[t]
+\caption{Verdict for pair $p$, window $w$, at time $t_w$}\label{alg:rule}
+\footnotesize
+\begin{algorithmic}[1]
+\Require inputs available by $t_w$; policy snapshot (else all \emph{degraded})
+\Statex \textit{Evidence checks}
+\State $\mathit{cov}\gets$ \textsc{known};\ $\mathit{cont}\gets$ \textsc{known};\ $\kappa_p\gets$ undefined
+\If{$N_p$ is missing or was reset} $\mathit{cov}\gets$ \textsc{unknown}\EndIf
+\If{$D_p$ is missing or was reset} $\mathit{cont}\gets$ \textsc{unknown}\EndIf
+\If{$\mathit{cov}$ known}
+  \State $\kappa_p\gets\min(1,L_p/N_p)$ if $N_p>0$, otherwise $\kappa_p\gets1$
+  \If{$\kappa_p<0.5$} $\mathit{cov}\gets$ \textsc{unknown}\EndIf
+\EndIf
+\State [v3.1] $\mathit{cov}\gets$ \textsc{unknown} also if any of:
+\Statex \hspace{\algorithmicindent}$L_p\ge5$ and $N_p=0$ (contradictory counts);
+\Statex \hspace{\algorithmicindent}$n=0$ and $N_p\ge5$ (flow evidence missing);
+\Statex \hspace{\algorithmicindent}an appliance with $N\ge5$ logged $<N/2$ events;
+\Statex \hspace{\algorithmicindent}$|$clock offset$|>15$~s
+\Statex \textit{Tests}
+\State $W\gets$ ($\mathit{cov}$ known) and $n>0$ and $U<0.95$ \Comment{Eq.~(1)}
+\State $K_{\mathrm{ctx}}\gets$ ($\kappa_p$ defined, $\ge0.5$) and $D_p>20$ and ($H>0.2$ or $S>0.3$)
+\Statex \hspace{\algorithmicindent}[v3.1] $K_{\mathrm{ctx}}$ also requires $\mathit{cov}$ known
+\State $K\gets$ ($\mathit{cont}$ known) and ($D_p>100$ or $K_{\mathrm{ctx}}$)
+\Statex \textit{Verdict}
+\If{v3 and ($\mathit{cov}$ or $\mathit{cont}$ \textsc{unknown})} \Return \emph{degraded}\EndIf
+\If{$W$ or $K$} \Return \emph{violation}, with $\{W,K\}$, $\mathit{cov}$, $\mathit{cont}$ and reasons\EndIf
+\If{$\mathit{cov}$ or $\mathit{cont}$ is \textsc{unknown}} \Return \emph{degraded}, with reasons\EndIf
+\If{$n=N_p=D_p=0$} \Return \emph{no new connections or drops}
+\Statex \hspace{\algorithmicindent}[v3.2] \emph{established only}: evaluate $E$ (unknown if no usable evidence)
+\EndIf
+\State \Return \emph{healthy} (reason \emph{low power} if $0<n<30$)
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Post-campaign versions (replay-evaluated).} \textbf{v3.1} judges the two properties' evidence separately, so reliable drop counts still alert when coverage evidence is lost. It adds checks for missing flow evidence, a per-appliance log heartbeat and clock offset (Algorithm~\ref{alg:rule}), a one-sided Clopper--Pearson limit in place of Wilson, and a reason for every verdict. \textbf{v3.2} adds an established-session test $E$ (Sec.~\ref{sec:results}, S8). Neither was tuned on the evaluation runs.
+
+\section{Testbed and Method}\label{sec:method}
+\textbf{Deployment.} Fig.~\ref{fig:arch} shows the OCI topology (us-ashburn-1). Two NVAs on VM.Standard.E2.1.Micro (1 OCPU, 1~GB; Ubuntu 24.04.5, kernel 7.0.0, nftables 1.0.9 with strict TCP tracking, conntrackd 1.4.8 active-backup) and app/db VMs on E5.Flex. The on-premises site is an Ubuntu 26.04 VM behind residential NAT with an IKEv2 VPN and BGP (Libreswan 5.2) to the dynamic routing gateway (DRG). A seeded generator issues Poisson HTTP requests (3/s to db, 1/s to on-prem), short SQL-like sessions, six long-lived sessions and bulk transfers.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=1pt, minimum height=6mm, minimum width=13mm, inner sep=1.5pt, align=center},
+  arr/.style={-{Latex[length=1.5mm]}, thin}]
+\node[box] (app) at (0,0) {app VM\\10.0.1.0/24};
+\node[box] (n1) at (2.2,0) {NVA1\\(active)};
+\node[box] (db) at (4.4,0) {db VM\\10.0.3.0/24};
+\node[box] (n2) at (2.2,-1.15) {NVA2\\(standby)};
+\node[box] (drg) at (0,-1.15) {DRG};
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=2pt, fit=(app)(n1)(db)(n2)(drg), inner sep=4pt,
+  label={[font=\scriptsize, anchor=south east]north east:OCI VCN}] (vcn) {};
+\end{scope}
+\node[box] (cpe) at (-2.5,-1.15) {on-prem VM\\192.168.50.0/24};
+\draw[arr] (app) -- (n1); \draw[arr] (n1) -- (db);
+\draw[arr] (n1.south west) -- (drg.east);
+\draw[{Latex[length=1.5mm]}-{Latex[length=1.5mm]}, thick] (cpe) -- (drg);
+\node[above=1pt of cpe, font=\scriptsize] {IPsec + BGP};
+\draw[arr, red!70!black, densely dashed] (app.south) -- node[pos=0.35, right, font=\scriptsize, text=red!70!black]{S1, S4--S8} (drg.north);
+\draw[red!70!black, densely dotted, thick] (n1) -- node[right, font=\scriptsize, text=red!70!black, align=left]{S2, S3, N1} (n2);
+\end{tikzpicture}
+\caption{Testbed. Healthy traffic passes NVA1. Failures remove the firewall hop (dashed) or move traffic between appliances. Packet captures on all five hosts and the NVAs' kernel drop logs are ground truth only.}\label{fig:arch}
+\end{figure}
+
+\textbf{Runs.} Each scenario run lasts 30~min; after $\ge$7~min of warm-up an injector changes route tables~\cite{oci2025routing} through the OCI API for 5--10~min and reverts. The campaign has 52 runs (5 each of S1--S5; 3 of each S6 share, N1 and N3; 4 of S7; 2 of N2 and N4; a 12-h B0), executed round-robin over 52~h.
+
+\textbf{Ground truth.} tcpdump on both NVAs and the three endpoints records SYN, SYN-ACK, RST and database data segments with TTL; all 260 captures dropped no packet. A connection violates coverage if its SYN reached the endpoint with no appliance receiving it (W-NEW), if its SYN-ACK did (W-REPLY), or if $\ge$2 data segments were delivered that no appliance received within $\pm1$~s (W-EST). A connection is disrupted if an appliance received and did not forward one of its packets \emph{and} that appliance's kernel logged an invalid-state drop of the 5-tuple within $\pm2$~s. An episode is $\ge$3 violating connections on a pair, merged across gaps $\le$60~s. The non-NTP on-premises VM clock is mapped onto the app clock by a local robust fit over SYNs seen at both hosts (residual 95th percentile $\le$67~ms).
+
+\textbf{Protocol.} Rule v3, ground truth, run plan, metrics and expectations were committed before any run. They were derived from a 75-run development campaign of an earlier rule, which exposed a counter defect: its appliance-wide counter counted retransmitted SYNs. A dated manifest records every change since the freeze and its effect on the results. These were: the completeness interval, aligned after the two pilot runs (frozen code: 123/132 detected; aligned: 124/132); the clock mapping; a causality defect found by a truncation test (session grouping used late records; fixing it changed no verdict); one run repeated after a disk failure; and one duplicate start discarded.
+
+\textbf{Metrics.} An episode is detected if an actionable alert on its pair falls in an overlapping window; property-correct if the alert names its property. Generic detection can credit one alert window to a coincident W and C episode on the same pair (46 of 438 alert windows); property-correct detection never relies on such a window, so it is the attribution-safe measure. Latency runs from the first violating packet to the decision time; decisions are replayed causally from recorded telemetry. False alarms are actionable alerts in benign windows (no overlap with an episode on the pair, not within one window after one), per pair-hour. Intervals are exact Clopper--Pearson, plus a run-cluster bootstrap stratified by scenario.
+
+\section{Results}\label{sec:results}
+\textbf{Counter validity.} Over all 104 run-pairs, $N_p$ totaled 702{,}674 against 702{,}604 SYNs captured entering the NVAs under the same 3-min semantics (run ratio 0.997--1.002), so the implementation agrees with its intended counting semantics. Because reused 5-tuples count once, it counts 97.5\% of distinct TCP incarnations (run-pairs 93.5--99.3\%); but $L_p\ge N_p$ in 99\% of windows, so $\kappa_p$ was clipped at 1, and replaying with 2.5--20\% of connections missing from $N_p$ changed no verdict. Combined with log loss, however, undercount masks the loss and errs toward alarms: at 10\% loss and 5\% undercount, false alarms rose from 0.6 to 4.1 per pair-hour; at the measured 2.5\% with 5\% loss, from 0.18 to 0.38 (v3; 5 seeds).
+
+\begin{table}[t]
+\caption{Episode detection by rule v3 on the 52 runs: code as frozen / after the pilot alignment (identical where one value). CI: 95\% lower bound. Prop.: alert named the property. Lat.: first violating packet to decision (s), causal replay.}\label{tab:main}
+\centering\footnotesize
+\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llcccc@{}}
+\toprule
+Scen. & Prop. & Detected (CI) & Prop. & Med.\ lat. & Max\\
+\midrule
+S1--S5 & W 20 / C 52 & 71 / 72 of 72 & 71 / 72 & 125 & 165\\
+S6$_{5\%}$ & W / C & 0/3 / 0/2 (exp.) & -- & -- & --\\
+S6$_{10\%}$ & W / C & 3/3 / 1/3 & 4/6 & 186 / 127 & 247\\
+S6$_{25,50\%}$ & W / C & 6/6 / 6/6 & 10/12 & 119 / 122 & 136\\
+S7 & W / C & 15/15 / 9/9 & 17/24 & 124 & 154\\
+N1 & C & 12/13 (.64) & 12/13 & 111 & 145\\
+\midrule
+\textbf{All} & W 47 / C 85 & \textbf{123 / 124 of 132} & 114 / 115 & 125 & 247\\
+\bottomrule
+\end{tabular*}
+
+\vspace{3pt}
+\begin{minipage}{\columnwidth}\footnotesize
+Reported within 150 / 180~s: 86\% / 92\% of all episodes; S1--S5: 93\% / 100\%.
+\end{minipage}
+\end{table}
+
+\textbf{RQ1: Detection.} Table~\ref{tab:main}. As frozen, rule v3 detected 71 of 72 S1--S5 episodes, with 24 of 25 runs fully detected, and 123/132 overall (recall 0.932). The miss was a short disruption in a pilot-run window the frozen code reported as degraded. After the pilot alignment, all 72 S1--S5 episodes were detected with the correct property (95\% CI 0.95--1.00) and all 25 runs fully (run-level CI 0.86--1.00). Overall recall is then 0.939 (run-cluster bootstrap 0.919--0.962) and property-correct recall 0.871 (0.835--0.904); the remaining statistics use the aligned code. Of the 47 coverage episodes, 43 are W-NEW (40 detected, all misses at 5\% bypass) and 4 are W-REPLY (S7, all detected); no episode consists of W-EST alone. Of 21{,}136 disrupted connections, 21{,}046 failed during establishment (an appliance dropped a SYN-ACK whose SYN it never received); 90 were established sessions moved to the other appliance. All firewall events arrived within 0.85~s of their kernel time, and a further 10~s delay of every event and counter sample changed no verdict; flow records had median delay 52~s, and at most 1.6\% arrived after their decision time and were never used.
+
+\textbf{RQ2: False alarms.} There were 3 false alarms in 63.8 benign pair-hours (0.047/h; one-sided 95\% upper bound 0.14/h under a Poisson model, which the clustering below limits), and none in the 12-h B0 run, the outages (N2, N3) or the deny/spike/idle run (N4). All three are coverage alerts in one S7 run (1 of 52 runs had any false alarm; 95\% CI 0.0005--0.10), in windows where bypassed packets kept flowing below the three-connection episode threshold. Across 24 alternative episode definitions, recall stays within 0.925--0.960 (supplement).
+
+\textbf{A synchronized failover is not lossless.} N1 (expected to be benign) broke 264--468 connections per run, which InspectGuard flagged in 12 of 13 episodes. Fig.~\ref{fig:fo} shows per-second kernel-state snapshots from one diagnostic failover run after the campaign (not counted in its results). The standby's external cache mirrored the active's connections, and the commit 2~s before the switch loaded them into its kernel table. OCI then updated the three route tables 11--12~s apart. For 30~s every drop occurred on the \emph{old} appliance: new connections now passed the new appliance, but their SYN-ACKs still returned through the old one. Their state reached the old appliance within seconds, but only into conntrackd's external cache, which enters the kernel table only on commit~\cite{conntrackd}. The campaign's N1 runs show the same timing (drops ended within 7.5~s of the last route update) but have no snapshots, so there the mechanism is inferred, not observed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_failover.pdf}
+\caption{Synchronized failover. Top: invalid-state drops per appliance. Bottom: database-pair entries in each kernel table and in the old appliance's conntrackd external cache. Dotted: route-table updates (app, db, VPN ingress).}\label{fig:fo}
+\end{figure}
+
+\textbf{RQ3: Statistical validity.} In a Monte Carlo study of 864{,}000 windows (supplement: session counts, bypass shares, completeness and loss patterns), $U$ is not a calibrated bound: its empirical coverage was below 98\% in 3.9\% of parameter cells (Clopper--Pearson, v3.1: 0.3\%; 6 verdicts changed on the 52 runs), and 48\% in the worst cell (selective loss on matched sessions, $\kappa_p=0.5$), erring toward alarms. As a decision rule (0 alerts in a cell's 1{,}000 windows bounds its rate by 0.3\% at 95\%) it alerted with probability $\le$0.1\% at coverage $\ge$99\% and $\le$2.1\% at 95\%; without the completeness term it reached 100\% under log loss. Power depends on volume: a 10\% bypass is flagged per window with probability 0.17, 0.71 and 0.91 at 30, 180 and 300 sessions with complete logs; on the real runs, 5\% bypass was never detected and 25--50\% always. Loss confined to counter events outside the matched population (e.g.\ denies) cannot be corrected: a lost fraction $q$ lowers $\kappa_p$ to $1-q$ with $m$ unchanged and inflates $\tilde C$ by $1/(1-q)$; at $q\ge$10\% a 20\% bypass was detected in 6--8\% of windows (random or burst loss: 74--86\%). In our runs that population had a median share of 0 and a 90th percentile of 3.3\%.
+
+
+\begin{table}[t]
+\caption{Causal stress replay of the 51 scenario runs (132 episodes: 47 W, 85 C; 39.8 benign pair-hours).}\label{tab:stress}
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+Degradation & W & C & FA/h & Dg\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{v3 (pilot-aligned code)}}\\
+none & .94 (.85) & .94 (.88) & 0.08 & 0\\
+flow-log loss 95\% & .92 (.81) & .92 (.88) & 0.45 & 0\\
+firewall-log loss 5\% & .99 (.90) & .94 (.88) & 0.17 & 0\\
+firewall-log loss 20\% & .89 (.79) & .91 (.88) & 0.37 & 0\\
+firewall-log loss 50\% & .82 (.73) & .66 (.61) & 0.18 & .39\\
+burst loss, 2 of 10 min & .91 (.84) & .81 (.75) & 0.26 & .19\\
+one appliance's log lost & .62 (.62) & .34 (.26) & 0.13 & .95\\
+clock offset $-$20~s & .89 (.81) & .73 (.68) & 0.08 & 0\\
+clock offset $-$40~s & .96 (.96) & .78 (.61) & 58.09 & .01\\
+combined$^{\ast}$ & .90 (.87) & .77 (.74) & 1.11 & 0\\
+\midrule
+\multicolumn{5}{@{}l}{\textit{v3.1 (post-campaign)}}\\
+none & .94 (.85) & .94 (.88) & 0.08 & 0\\
+flow-log loss 95\% & .88 (.67) & .90 (.88) & 0.01 & 0\\
+firewall-log loss 5\% & .99 (.90) & .94 (.88) & 0.10 & 0\\
+firewall-log loss 20\% & .90 (.79) & .92 (.88) & 0.35 & 0\\
+firewall-log loss 50\% & .89 (.73) & .91 (.88) & 0.15 & .39\\
+burst loss, 2 of 10 min & .94 (.84) & .93 (.88) & 0.25 & .19\\
+one appliance's log lost & .89 (.62) & .91 (.88) & 0.08 & .95\\
+clock offset $-$20~s & .89 (.68) & .91 (.88) & 0.08 & .96\\
+clock offset $-$40~s & .89 (.68) & .91 (.88) & 0.38 & .96\\
+combined$^{\ast}$ & .94 (.83) & .91 (.88) & 0.66 & 0\\
+\bottomrule
+\end{tabular*}
+
+\vspace{3pt}
+\begin{minipage}{\columnwidth}\footnotesize
+W, C: recall of coverage and disruption episodes by any alert (property-correct recall in parentheses). FA/h: false alarms per benign pair-hour. Dg: share of benign windows degraded. $^{\ast}$20\% firewall-log loss, 50\% flow-log loss and $-$10~s offset. Degradations are applied to raw records before causal session assembly; random conditions: mean over 30 seeds (5th--95th percentiles in the repository).
+\end{minipage}
+\end{table}
+
+\textbf{RQ3: Imperfect telemetry.} Table~\ref{tab:stress} replays degradations applied to raw records before causal session assembly. Firewall-log loss and clock offset are the weak points of v3. Lost log lines look like unmatched sessions; without the completeness correction, 5\% and 20\% loss raise 2.2 and 57 false alarms per pair-hour instead of 0.18 and 0.38 (same seed). A 40-s offset breaks matching (58/h).
+
+\textbf{v3.1 and drop-only under degradation.} v3.1 keeps disruption detection when coverage evidence is lost (C recall 0.91 vs 0.34 with one appliance's log missing), and its clock check turns offset false alarms into degraded windows (0.38/h). Its W recall there comes largely from disruption alerts (property-correct W recall 0.62--0.68). The price is availability: v3.1 abstains on coverage for 96\% of windows at offsets of 20~s, which v3 still tolerates. A drop-only disruption test ($D_p>20$) kept its recall in every evaluated degradation, provided the per-pair drop counter remained available: property-correct C recall 0.95 in all conditions (v3.1: 0.88), same false-alarm rate (supplement).
+
+\textbf{S8: established sessions only.} S8 removes the firewall hop for both pairs, issuing all route-table updates concurrently, while the workload runs only its ten long-lived sessions (no new connection from 45~s before the change until 30~s after the revert; holds of 5--10~min); C8 repeats the hold without bypass. Test $E$ of v3.2 calls an established session (tracked by an appliance before its flow record began) \emph{uninspected} if the record shows $\ge$3 packets over $\ge$20~s while the appliances' per-connection packet accounting (sampled every 10~s) did not increase; sessions no longer ESTABLISHED are unknown. $E$ fires when $\ge$2 sessions and $\ge$50\% of the pair's established sessions with usable evidence (unknown ones excluded) are uninspected, so one-directional bypass, single sessions and idle sessions are below its floor. After an exploratory campaign, which led us to score episodes by the span of unseen segments, we froze that scoring, the detector and the expectations (repository tag pushed before the first run) and ran a confirmation campaign.
+
+\textbf{S8 confirmation.} The campaign had 5 S8 and 3 C8 runs with new seeds. All five isolated the case. As predicted, v3 and v3.1 detected none of the 10 hold episodes. $E$ marked 190 of 220 session observations in full-hold windows and 0 of 160 in C8 holds, and detected all 10 hold episodes with the right property (95\% CI 0.69--1.00; 5/5 runs, 0.48--1.00; median 215~s, max 242~s after onset) without an alarm in 4.6 benign pair-hours (one-sided 95\% Poisson upper bound 0.65/h). The firewall removed the bypassed entries 297--301~s after the change (inferred: its 300-s unacknowledged-data timeout), after which $E$ abstains (18 of 62 full-hold windows): it detects the onset of such bypass, not its duration. About 12~s after every revert, all ten sessions broke: their firewall state had expired or gone stale, and it dropped about 190 segments per run as invalid. $K$ detected 2 of these 10 episodes, since the drops per pair and window seldom pass $D_p>100$ and $H$, $S$ describe handshakes, which the hold excludes; the drop-only variants specified in that protocol ($D_p>20$; $D_p/\max(N_p,1)>0.05$ with $D_p>5$) detected all 10 (0.69--1.00) with no false alarm.
+
+\textbf{RQ4: Baselines, ablation and cost.} An idealized route-check oracle that knows the true route state (not an implemented tool) detects all 47 route-caused coverage episodes and none of the 85 disruption episodes; InspectGuard complements it. Counting drops appliance-wide instead of per pair adds 34 false alarms; a point estimate $C<0.95$ instead of $U$ gains 4 detections and adds 35 false alarms. With complete logs, the $H$ and $S$ terms changed no verdict. Benign development windows never exceeded 8 pair drops, so $D_p>20$ alone (set from development data) would detect 125/132 here. At 5.6--36.5 new connections/s the instrumented appliance (2 vCPUs) used 4.0--11.8 percentage points more CPU than the uninstrumented one, an upper bound that includes our per-second measurement sampler. Collectors used $\le$2.8\% of one vCPU and about 20~MB. $E$'s per-connection accounting cost +1.2 and +1.5 CPU points at 22 and 43 requests/s, none measurable at 5/s, and 2--3~MB; each sample took $\le$0.22~s. Accounting samples are admitted at their sampling time because collector receipt times were not recorded; under that assumption, cutting every input at decision time changed no verdict.
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\textbf{Complement, not replacement.} Given an accurate and complete forwarding model, route checks find route-caused bypass faster and without our traffic-volume-dependent detection floor. InspectGuard adds what configuration cannot show: whether connections were dropped for lack of state (S2, S3, N1) and data-plane evidence independent of a model. The failover finding suggests updating return-path route tables first, or disabling conntrackd's external cache so that replicated state enters the kernel table directly~\cite{conntrackd} (at a memory and CPU cost); we have not tested either.
+
+\textbf{Recommended configuration.} The evidence favors the drop-only test over frozen $K$: with complete logs the $H$ and $S$ terms changed no verdict, $D_p>20$ attributed 81 of 85 disruption episodes correctly ($K$: 75) with the same 3 false alarms, kept that recall in every evaluated degradation (drop counter available), and found all 10 S8 revert breakages ($K$: 2). We report $K$ for protocol integrity and recommend $D_p>20$, recalibrated from benign data for other workloads.
+
+\textbf{What is not claimed.} $U$ is a decision statistic, not a confidence bound. Selective loss of unmatched counter events can hide bypass. Low volume and incomplete logs raise the detection floor; an insider who diverts a small share of connections (5\% was never detected here) evades the coverage test; route-configuration checks remain necessary against that adversary. Latency is about two minutes ($E$: three and a half), adequate for drift that persists after a change window, not for blocking. $E$ was tested on one workload and five confirmation runs, not under failover or with larger tables. $E$'s 50\% threshold counts only sessions with usable evidence (220 of 1{,}762 candidates in the confirmation holds), so its affected share need not describe all active sessions.
+
+\textbf{Validity.} One provider, one hub topology, IPv4 TCP without NAT, Linux firewalls and generated traffic on small instances; verdicts come from causal replay of recorded telemetry, not a live deployment. Commercial firewalls need export adapters; NAT on the path requires translating 5-tuples. Disruption ground truth shares the kernel's invalid classification with $D_p$; the captures independently show that the appliance received the packet and did not forward it. Outside the diagnostic snapshots we claim observed invalid-state drops, not their cause.
+
+\section{Conclusion}
+From tenant-visible telemetry and firewall instrumentation the tenant controls, InspectGuard checks whether new connections reached a firewall and whether firewalls dropped connections as invalid-state. On a real hybrid cloud (one provider, Linux appliances), under a frozen protocol and against packet and kernel ground truth, it detected 71 of 72 episodes of five failure classes and 123 of 132 overall as frozen (72 and 124 after a pilot fix) within about two minutes, at 0.047 false alarms per pair-hour. Detection depends on traffic volume and telemetry; v3.1 abstains when logs or clocks fail. Lost firewall logs and clock offset remain its weak points. The coverage test covers new connections; bypass that carries only established sessions needs per-connection accounting, which detects its onset but not its duration, and we recommend the drop-only disruption test. Code, protocols, manifest, audit sheet and sanitized data: \url{https://github.com/rameshbks/inspectguard} and \url{https://doi.org/10.5281/zenodo.24903122}.
+
+\section*{Acknowledgment}
+The authors disclose that Anthropic Claude assisted with drafting, correcting analysis code and editing the text. The authors ran all experiments, independently reviewed and verified the results, references and final manuscript, and take full responsibility for them.
+
+\input{refs.tex}
+
+\end{document}
