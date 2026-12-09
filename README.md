@@ -5,10 +5,11 @@ from tenant telemetry alone: VCN flow logs, firewall (NVA) conntrack events, per
 and declared inspection intent (OPA/Rego).
 
 Code, protocols and results for the ICAIC 2027 paper
-*InspectGuard: Verifying Firewall Inspection Coverage and Stateful Continuity in Hybrid Clouds*
+*InspectGuard: Passive Verification of Firewall Inspection Coverage and Stateful Continuity in Hybrid Clouds from Tenant Telemetry*
 (R. Subramani, A. K. Mahamed, S. P. K. Mandapaka, New York University).
 
-Sanitized evaluation data (52 protocol-v3 runs, the diagnostic failover/overhead session, the S8/C8 runs):
+Sanitized evaluation data (52 protocol-v3 runs, the diagnostic failover/overhead session, the S8 and S8b/C8 runs,
+the per-connection accounting overhead runs):
 **Zenodo DOI: [10.5281/zenodo.24903122](https://doi.org/10.5281/zenodo.24903122)** (see "Data" below).
 
 ## What is here
